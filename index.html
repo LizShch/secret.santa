@@ -3,287 +3,760 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Тайный Санта 2026</title>
+  <title>Тайный Санта 2026 • Семейный праздник</title>
+
+  <!-- Rounded Cyrillic-ready fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@600;700&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Apply the saved (or system) theme before first paint, so there is no light flash.
+    (function () {
+      try {
+        var saved = localStorage.getItem("santa_2026_theme");
+        var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (dark) document.documentElement.classList.add("dark");
+      } catch (_) {}
+    })();
+
+    // Every colour is a CSS variable (see :root / html.dark below), so dark mode
+    // re-themes all utilities at once, including opacity variants and gradients.
+    const themeColor = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            white: themeColor("white"),
+            cream: themeColor("cream"),
+            blush: themeColor("blush"),
+            "blush-deep": themeColor("blush-deep"),
+            mint: themeColor("mint"),
+            "mint-deep": themeColor("mint-deep"),
+            lavender: themeColor("lavender"),
+            "lavender-deep": themeColor("lavender-deep"),
+            peach: themeColor("peach"),
+            "peach-deep": themeColor("peach-deep"),
+            plum: themeColor("plum"),
+            "plum-soft": themeColor("plum-soft")
+          },
+          fontFamily: {
+            display: ["Comfortaa", "Nunito", "system-ui", "sans-serif"],
+            body: ["Nunito", "system-ui", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Firebase v10 Compat SDK (initialized non-blockingly in JS try/catch) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <style>
     :root {
-      --zoom: 1;
-      --bg-1: #fff3f7;
-      --bg-2: #eef7ff;
-      --card: rgba(255, 255, 255, 0.92);
-      --text: #2c2235;
-      --muted: #6c5d78;
-      --border: #f0d8e4;
-      --accent: #d95d82;
-      --accent-2: #6d9ee8;
-      --soft: #fdf0f5;
+      font-size: 100%;
+      color-scheme: light;
+      /* Palette as "R G B" triplets, consumed by the Tailwind config above */
+      --c-white: 255 255 255;
+      --c-cream: 255 249 245;
+      --c-blush: 253 226 236;
+      --c-blush-deep: 232 139 176;
+      --c-mint: 225 247 236;
+      --c-mint-deep: 110 198 158;
+      --c-lavender: 239 233 254;
+      --c-lavender-deep: 156 132 232;
+      --c-peach: 255 235 216;
+      --c-peach-deep: 240 164 108;
+      --c-plum: 67 49 77;
+      --c-plum-soft: 117 96 128;
     }
     html.dark {
-      --bg-1: #14182a;
-      --bg-2: #1d2440;
-      --card: rgba(30, 37, 64, 0.94);
-      --text: #f8f3ee;
-      --muted: #d2c8e4;
-      --border: #43517d;
-      --accent: #f08aa8;
-      --accent-2: #8ab4f8;
-      --soft: #283154;
+      color-scheme: dark;
+      /* "white" is the card surface and "plum" the ink, so both flip in the dark */
+      --c-white: 38 46 76;
+      --c-cream: 20 24 42;
+      --c-blush: 98 50 76;
+      --c-blush-deep: 240 152 188;
+      --c-mint: 34 84 68;
+      --c-mint-deep: 118 208 168;
+      --c-lavender: 66 56 116;
+      --c-lavender-deep: 176 156 244;
+      --c-peach: 108 68 42;
+      --c-peach-deep: 244 174 120;
+      --c-plum: 246 239 233;
+      --c-plum-soft: 197 188 212;
     }
-    * { box-sizing: border-box; }
-    body {
+    html, body {
+      min-height: 100%;
       margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: calc(16px * var(--zoom));
-      color: var(--text);
-      background:
-        radial-gradient(circle at 12% 10%, rgba(255, 196, 216, 0.45), transparent 42%),
-        radial-gradient(circle at 88% 14%, rgba(186, 222, 255, 0.45), transparent 42%),
-        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      padding: 0;
       overflow-x: hidden;
-      padding: 18px;
     }
-    .sky {
+    body {
+      font-family: "Nunito", system-ui, -apple-system, sans-serif;
+      color: #43314D;
+      background:
+        radial-gradient(circle at 10% 12%, #FDE2EC 0%, transparent 42%),
+        radial-gradient(circle at 90% 10%, #E1F7EC 0%, transparent 40%),
+        radial-gradient(circle at 85% 88%, #EFE9FE 0%, transparent 45%),
+        radial-gradient(circle at 12% 85%, #FFEBD8 0%, transparent 42%),
+        #FFF9F5;
+      background-attachment: fixed;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2px solid rgba(255, 255, 255, 0.96);
+      box-shadow: 0 12px 32px rgba(105, 76, 120, 0.10);
+    }
+
+    .btn-pill {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    .btn-pill:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(105, 76, 120, 0.14);
+    }
+    .btn-pill:active {
+      transform: translateY(0px) scale(0.98);
+    }
+
+    /* Animated snow / sparkles */
+    .snow-layer {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      overflow: hidden;
-      z-index: 0;
-    }
-    .capy {
-      position: absolute;
-      font-size: 28px;
-      opacity: 0.72;
-      animation: fly var(--dur, 24s) linear var(--delay, 0s) infinite;
-      top: var(--top, 20%);
-      left: -60px;
-    }
-    @keyframes fly {
-      0% { transform: translateX(-10vw) translateY(0) rotate(-4deg); }
-      50% { transform: translateX(55vw) translateY(-18px) rotate(4deg); }
-      100% { transform: translateX(115vw) translateY(8px) rotate(-3deg); }
-    }
-    .flake {
-      position: absolute;
-      top: -20px;
-      left: var(--x, 50%);
-      color: rgba(255, 255, 255, 0.85);
-      font-size: var(--size, 14px);
-      animation: snow var(--sdur, 12s) linear var(--sdelay, 0s) infinite;
-    }
-    @keyframes snow {
-      to { transform: translateY(108vh) translateX(24px); }
-    }
-    .wrap {
-      position: relative;
       z-index: 1;
-      max-width: 860px;
-      margin: 0 auto;
+      overflow: hidden;
     }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
+    .snowflake {
+      position: absolute;
+      top: -2rem;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 0 8px rgba(232, 139, 176, 0.35);
+      animation: snowfall linear infinite;
+      user-select: none;
     }
-    .group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    button, select, input, textarea {
-      font: inherit;
-      color: var(--text);
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: 14px;
-      padding: 9px 13px;
+    @keyframes snowfall {
+      0% { transform: translateY(-5vh) translateX(0) rotate(0deg); opacity: 0; }
+      12% { opacity: 0.95; }
+      88% { opacity: 0.9; }
+      100% { transform: translateY(110vh) translateX(30px) rotate(360deg); opacity: 0; }
     }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-    button.secondary { background: var(--soft); }
-    button.danger { background: #b83252; color: #fff; border-color: #b83252; }
-    .card {
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: 24px;
-      padding: 20px;
-      margin-bottom: 14px;
-      box-shadow: 0 12px 30px rgba(44, 34, 53, 0.06);
-      backdrop-filter: blur(8px);
+
+    /* Flying Capybaras in Santa Hats */
+    .capy-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-      gap: 10px;
+    .flying-capy {
+      position: absolute;
+      left: -160px;
+      width: 112px;
+      opacity: 0.86;
+      filter: drop-shadow(0 8px 14px rgba(105, 76, 120, 0.16));
+      animation: flyAcross linear infinite;
     }
-    .pref-card {
-      background: var(--soft);
-      border: 1.5px solid var(--border);
-      border-radius: 18px;
-      padding: 14px;
-      scroll-margin-top: 24px;
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    .flying-capy.reverse {
+      left: auto;
+      right: -160px;
+      animation-name: flyAcrossReverse;
     }
-    .pref-card.highlight {
-      transform: scale(1.02);
-      box-shadow: 0 0 0 3px var(--accent);
+    @keyframes flyAcross {
+      0%   { transform: translateX(0) translateY(0px) rotate(-3deg); }
+      25%  { transform: translateX(32vw) translateY(-18px) rotate(3deg); }
+      50%  { transform: translateX(64vw) translateY(10px) rotate(-2deg); }
+      75%  { transform: translateX(96vw) translateY(-14px) rotate(4deg); }
+      100% { transform: translateX(calc(100vw + 340px)) translateY(0px) rotate(-2deg); }
     }
-    .muted { color: var(--muted); }
-    .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .badge {
-      background: var(--soft);
-      border: 1px solid var(--border);
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-weight: 700;
+    @keyframes flyAcrossReverse {
+      0%   { transform: translateX(0) translateY(0px) scaleX(-1) rotate(-3deg); }
+      25%  { transform: translateX(-32vw) translateY(16px) scaleX(-1) rotate(3deg); }
+      50%  { transform: translateX(-64vw) translateY(-12px) scaleX(-1) rotate(-2deg); }
+      75%  { transform: translateX(-96vw) translateY(14px) scaleX(-1) rotate(3deg); }
+      100% { transform: translateX(calc(-100vw - 340px)) translateY(0px) scaleX(-1) rotate(-2deg); }
     }
-    .pair-row {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 8px;
+
+    /* Confetti pieces on match reveal */
+    .confetti-piece {
+      position: fixed;
+      top: -16px;
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      pointer-events: none;
+      z-index: 80;
+      animation: confettiFall linear forwards;
     }
-    dialog {
-      background: var(--card);
-      color: var(--text);
-      border: 1.5px solid var(--border);
-      border-radius: 20px;
-      max-width: 500px;
-      width: calc(100% - 24px);
-      padding: 20px;
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
     }
-    dialog::backdrop { background: rgba(15, 18, 34, 0.6); }
+
+    /* Highlighted recipient card jump */
+    .highlight-pulse {
+      animation: cardPulse 2.2s ease-out;
+      border-color: #E88BB0 !important;
+      box-shadow: 0 0 0 5px rgba(232, 139, 176, 0.35), 0 14px 32px rgba(232, 139, 176, 0.3) !important;
+    }
+    @keyframes cardPulse {
+      0%   { transform: scale(1); }
+      15%  { transform: scale(1.03); }
+      35%  { transform: scale(1); }
+      55%  { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+
+    .app-layer { position: relative; z-index: 10; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .snow-layer, .capy-layer, .confetti-piece { display: none; }
+      .btn-pill, .highlight-pulse { transition: none; animation: none; }
+    }
+
+    /* Cozy Dark Mode (#14182a / #1c2238) */
+    html.dark body {
+      color: #F6EFE9;
+      background:
+        radial-gradient(circle at 10% 12%, rgba(232, 139, 176, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 90% 10%, rgba(110, 198, 158, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 85% 88%, rgba(156, 132, 232, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 12% 85%, rgba(240, 164, 108, 0.14) 0%, transparent 42%),
+        #14182a;
+      background-attachment: fixed;
+    }
+    html.dark .glass-card {
+      background: rgba(28, 34, 56, 0.90);
+      border: 2px solid rgba(255, 245, 238, 0.14);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    }
+    /* Surfaces, pastels and ink are re-themed through the CSS variables above.
+       The rules below only cover what does not come from the palette. */
+    html.dark .border-white { border-color: rgba(255, 245, 238, 0.16); }
+    html.dark input,
+    html.dark textarea,
+    html.dark select {
+      background-color: #181e33;
+    }
+    html.dark input::placeholder,
+    html.dark textarea::placeholder {
+      color: #9A91AE;
+    }
+    html.dark .snowflake {
+      color: rgba(255, 248, 240, 0.65);
+    }
+    /* Stock Tailwind status colours, lifted so they stay readable on dark cards */
+    html.dark .text-emerald-700,
+    html.dark .text-emerald-800 { color: #86E3BC; }
+    html.dark .text-amber-700,
+    html.dark .text-amber-800 { color: #F7C873; }
+    html.dark .text-rose-600,
+    html.dark .text-rose-700,
+    html.dark .text-rose-800 { color: #FF9DB0; }
+    html.dark .text-purple-700 { color: #C9B6FF; }
+    html.dark .bg-emerald-100 { background-color: rgba(52, 211, 153, 0.18); }
+    html.dark .bg-amber-100 { background-color: rgba(251, 191, 36, 0.18); }
+    html.dark .bg-rose-100,
+    html.dark .hover\:bg-rose-200:hover { background-color: rgba(251, 113, 133, 0.20); }
+    /* White text on a solid red / pink button must stay white */
+    html.dark .bg-rose-500.text-white,
+    html.dark .bg-rose-600.text-white,
+    html.dark .bg-blush-deep.text-white { color: #FFFFFF; }
+    html.dark .bg-rose-500.border-white,
+    html.dark .bg-rose-600.border-white { border-color: rgba(255, 255, 255, 0.55); }
   </style>
 </head>
-<body>
-  <div class="sky" id="sky" aria-hidden="true"></div>
+<body class="antialiased selection:bg-blush selection:text-plum">
 
-  <div class="wrap">
-    <header class="topbar">
-      <div class="group">
-        <button id="musicBtn" type="button" class="secondary">♪ Музыка: выкл</button>
-        <button id="nextSongBtn" type="button" class="secondary">Следующая</button>
-        <button id="themeBtn" type="button" class="secondary">Ночь</button>
-        <button id="helpBtn" type="button" class="secondary">? Помощь</button>
-        <button id="settingsBtn" type="button" class="secondary">Настройки</button>
+  <!-- Background decorative snow -->
+  <div id="snow-layer" class="snow-layer" aria-hidden="true"></div>
+
+  <!-- Background flying capybaras with Santa hats -->
+  <div class="capy-layer" aria-hidden="true">
+    <div class="flying-capy" style="top: 14%; animation-duration: 24s; animation-delay: 0s;">
+      <svg viewBox="0 0 140 95" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M54 44 C36 22, 16 26, 20 42 C24 54, 42 52, 54 48 Z" fill="#FFFDFC" stroke="#E2D6E6" stroke-width="2.5"/>
+        <ellipse cx="66" cy="56" rx="34" ry="22" fill="#C79A73"/>
+        <rect x="44" y="70" width="9" height="14" rx="4.5" fill="#A97B56"/>
+        <rect x="76" y="70" width="9" height="14" rx="4.5" fill="#A97B56"/>
+        <ellipse cx="96" cy="43" rx="22" ry="17" fill="#D1A680"/>
+        <circle cx="84" cy="29" r="5" fill="#A97B56"/>
+        <ellipse cx="111" cy="47" rx="9" ry="8" fill="#A97B56"/>
+        <circle cx="114" cy="45" r="2.2" fill="#43314D"/>
+        <circle cx="96" cy="40" r="2.6" fill="#43314D"/>
+        <circle cx="97" cy="39" r="0.9" fill="#FFFFFF"/>
+        <ellipse cx="101" cy="48" rx="4.2" ry="2.4" fill="#F9A8D4" opacity="0.7"/>
+        <path d="M77 52 Q88 60 100 56" stroke="#86EFAC" stroke-width="6" stroke-linecap="round"/>
+        <path d="M77 52 L65 60" stroke="#86EFAC" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M80 30 Q94 6 112 22 L106 31 Z" fill="#F472B6"/>
+        <rect x="77" y="27" width="32" height="7" rx="3.5" fill="#FFFFFF"/>
+        <circle cx="114" cy="21" r="5" fill="#FFFFFF"/>
+      </svg>
+    </div>
+
+    <div class="flying-capy reverse" style="top: 52%; width: 96px; opacity: 0.78; animation-duration: 29s; animation-delay: -9s;">
+      <svg viewBox="0 0 140 95" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M54 44 C36 22, 16 26, 20 42 C24 54, 42 52, 54 48 Z" fill="#FFFDFC" stroke="#E2D6E6" stroke-width="2.5"/>
+        <ellipse cx="66" cy="56" rx="34" ry="22" fill="#BF926C"/>
+        <rect x="44" y="70" width="9" height="14" rx="4.5" fill="#9E714C"/>
+        <rect x="76" y="70" width="9" height="14" rx="4.5" fill="#9E714C"/>
+        <ellipse cx="96" cy="43" rx="22" ry="17" fill="#CBA07B"/>
+        <circle cx="84" cy="29" r="5" fill="#9E714C"/>
+        <ellipse cx="111" cy="47" rx="9" ry="8" fill="#9E714C"/>
+        <circle cx="114" cy="45" r="2.2" fill="#43314D"/>
+        <circle cx="96" cy="40" r="2.6" fill="#43314D"/>
+        <ellipse cx="101" cy="48" rx="4.2" ry="2.4" fill="#F9A8D4" opacity="0.7"/>
+        <path d="M77 52 Q88 60 100 56" stroke="#FDBA74" stroke-width="6" stroke-linecap="round"/>
+        <path d="M77 52 L65 60" stroke="#FDBA74" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M80 30 Q94 6 112 22 L106 31 Z" fill="#C084FC"/>
+        <rect x="77" y="27" width="32" height="7" rx="3.5" fill="#FFFFFF"/>
+        <circle cx="114" cy="21" r="5" fill="#FFFFFF"/>
+      </svg>
+    </div>
+
+    <div class="flying-capy" style="top: 80%; width: 84px; opacity: 0.72; animation-duration: 33s; animation-delay: -17s;">
+      <svg viewBox="0 0 140 95" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M54 44 C36 22, 16 26, 20 42 C24 54, 42 52, 54 48 Z" fill="#FFFDFC" stroke="#E2D6E6" stroke-width="2.5"/>
+        <ellipse cx="66" cy="56" rx="34" ry="22" fill="#C79A73"/>
+        <rect x="44" y="70" width="9" height="14" rx="4.5" fill="#A97B56"/>
+        <rect x="76" y="70" width="9" height="14" rx="4.5" fill="#A97B56"/>
+        <ellipse cx="96" cy="43" rx="22" ry="17" fill="#D1A680"/>
+        <circle cx="84" cy="29" r="5" fill="#A97B56"/>
+        <ellipse cx="111" cy="47" rx="9" ry="8" fill="#A97B56"/>
+        <circle cx="114" cy="45" r="2.2" fill="#43314D"/>
+        <circle cx="96" cy="40" r="2.6" fill="#43314D"/>
+        <ellipse cx="101" cy="48" rx="4.2" ry="2.4" fill="#F9A8D4" opacity="0.7"/>
+        <path d="M77 52 Q88 60 100 56" stroke="#F9A8D4" stroke-width="6" stroke-linecap="round"/>
+        <path d="M77 52 L65 60" stroke="#F9A8D4" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M80 30 Q94 6 112 22 L106 31 Z" fill="#6EE7B7"/>
+        <rect x="77" y="27" width="32" height="7" rx="3.5" fill="#FFFFFF"/>
+        <circle cx="114" cy="21" r="5" fill="#FFFFFF"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[95] flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main App Shell -->
+  <div class="app-layer max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-16">
+
+    <!-- Persistent Top Header -->
+    <header class="glass-card rounded-3xl p-3 sm:p-4 mb-5 sm:mb-7 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand / Home link -->
+        <button type="button" id="brand-home-btn" class="flex items-center gap-3 text-left group cursor-pointer focus:outline-none">
+          <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-blush via-peach to-lavender flex items-center justify-center text-2xl shadow-sm group-hover:scale-105 transition">
+            🎅
+          </div>
+          <div>
+            <h1 class="font-display font-bold text-lg sm:text-xl leading-tight text-plum" data-i18n="appTitle">Тайный Санта 2026</h1>
+            <p id="header-budget-text" class="text-xs sm:text-sm font-bold text-plum-soft"></p>
+          </div>
+        </button>
+
+        <!-- Right Controls: Language, Music + Next Song, Dark Mode, Settings -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Language Switcher -->
+          <div class="flex items-center bg-lavender/70 p-1 rounded-2xl border border-white" role="group" aria-label="Language">
+            <button type="button" data-lang-btn="ru" class="lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition cursor-pointer">RU</button>
+            <button type="button" data-lang-btn="es" class="lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition cursor-pointer">ES</button>
+            <button type="button" data-lang-btn="en" class="lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition cursor-pointer">EN</button>
+          </div>
+
+          <!-- Music Medley Controls -->
+          <div class="flex items-center gap-1">
+            <button type="button" id="music-toggle-btn" aria-pressed="false" class="btn-pill px-3 py-2 rounded-2xl bg-mint border-2 border-white text-plum text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer min-h-[42px]">
+              <span>🎵</span>
+              <span id="music-label">Музыка: выкл</span>
+            </button>
+            <button type="button" id="music-next-btn" title="Next Song" aria-label="Next Song" class="btn-pill w-10 h-[42px] rounded-2xl bg-lavender border-2 border-white text-plum text-sm font-black flex items-center justify-center cursor-pointer">
+              ⏭
+            </button>
+          </div>
+
+          <!-- Cozy Dark Mode Toggle -->
+          <button type="button" id="theme-toggle-btn" aria-label="Toggle dark mode" aria-pressed="false" class="btn-pill w-11 h-11 rounded-2xl bg-lavender border-2 border-white text-plum text-xl flex items-center justify-center cursor-pointer" title="Dark / Light mode">
+            <span id="theme-icon">🌙</span>
+          </button>
+
+          <!-- Organizer Settings Gear -->
+          <button type="button" id="open-settings-btn" aria-label="Settings" class="btn-pill w-11 h-11 rounded-2xl bg-peach border-2 border-white text-plum text-xl flex items-center justify-center cursor-pointer relative">
+            <span>⚙️</span>
+            <span id="settings-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 rounded-full bg-blush-deep text-white text-[11px] font-black flex items-center justify-center border-2 border-white">0</span>
+          </button>
+        </div>
       </div>
-      <div class="group">
-        <button id="zoomOutBtn" type="button" class="secondary">A-</button>
-        <button id="zoomResetBtn" type="button" class="secondary">100%</button>
-        <button id="zoomInBtn" type="button" class="secondary">A+</button>
-        <span id="syncStatus" class="badge">Локально</span>
-        <select id="langSelect" aria-label="Language">
-          <option value="ru" selected>RU</option>
-          <option value="es">ES</option>
-          <option value="en">EN</option>
-        </select>
+
+      <!-- Accessibility Zoom Bar & Cloud Badge -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-plum/10">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-extrabold text-plum-soft flex items-center gap-1.5">
+            <span>🔎</span>
+            <span data-i18n="zoomLabel">Размер текста:</span>
+          </span>
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Zoom">
+            <button type="button" id="zoom-dec-btn" class="zoom-btn px-2.5 py-1 rounded-xl bg-white hover:bg-lavender text-plum text-xs font-black border border-plum/10 cursor-pointer min-h-[34px]">A-</button>
+            <button type="button" data-zoom="100" class="zoom-preset px-2.5 py-1 rounded-xl bg-white text-plum text-xs font-black border border-plum/10 cursor-pointer min-h-[34px]">100%</button>
+            <button type="button" id="zoom-inc-btn" class="zoom-btn px-2.5 py-1 rounded-xl bg-white hover:bg-lavender text-plum text-xs font-black border border-plum/10 cursor-pointer min-h-[34px]">A+</button>
+            <button type="button" data-zoom="125" class="zoom-preset px-2.5 py-1 rounded-xl bg-white text-plum text-xs font-black border border-plum/10 cursor-pointer min-h-[34px]">125%</button>
+            <button type="button" data-zoom="140" class="zoom-preset px-2.5 py-1 rounded-xl bg-white text-plum text-xs font-black border border-plum/10 cursor-pointer min-h-[34px]">140%</button>
+          </div>
+        </div>
+        <span id="header-cloud-badge" class="px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-100 text-amber-800">🟡 Local Mode</span>
       </div>
     </header>
 
-    <section class="card">
-      <div class="between">
-        <div>
-          <h1 id="appTitle" style="margin:0 0 4px;">Тайный Санта 2026</h1>
-          <p id="appSubtitle" class="muted" style="margin:0;">Семейный бюджет: до 10 €</p>
+    <!-- ======================== SCREEN 1: WELCOME ("Who are you?") ======================== -->
+    <section id="view-welcome" class="glass-card rounded-3xl p-5 sm:p-8 text-center">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blush text-plum text-xs font-extrabold mb-4">
+        <span>✨</span>
+        <span data-i18n="welcomeBadge">Добро пожаловать в наш семейный обмен подарками</span>
+      </div>
+      <h2 class="font-display font-bold text-2xl sm:text-4xl text-plum mb-2" data-i18n="welcomeTitle">Привет! Кто ты?</h2>
+      <p id="welcome-subtitle-text" class="text-sm sm:text-base font-bold text-plum-soft max-w-xl mx-auto mb-7"></p>
+
+      <div id="welcome-members-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-left"></div>
+    </section>
+
+    <!-- ======================== SCREEN 2: ONBOARDING / EDIT PREFERENCES ======================== -->
+    <section id="view-onboarding" class="hidden glass-card rounded-3xl p-5 sm:p-8 max-w-2xl mx-auto">
+      <div id="onboarding-nudge-banner" class="hidden mb-5 p-4 rounded-2xl bg-peach border-2 border-peach-deep/60 text-plum font-extrabold text-sm flex items-start gap-3">
+        <span class="text-2xl">🔔</span>
+        <span id="onboarding-nudge-text"></span>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <span id="onboarding-step-badge" class="px-3.5 py-1.5 rounded-full bg-lavender text-plum text-xs font-black">1 / 2</span>
+        <button type="button" id="onboarding-cancel-btn" class="text-sm font-extrabold text-plum-soft hover:text-plum cursor-pointer underline" data-i18n="backBtn">Назад</button>
+      </div>
+
+      <h2 id="onboarding-title" class="font-display font-bold text-2xl sm:text-3xl text-plum mb-1"></h2>
+      <p id="onboarding-subtitle" class="text-sm sm:text-base font-bold text-plum-soft mb-6"></p>
+
+      <!-- Step 1 -->
+      <div id="onboarding-step-1">
+        <label id="step1-label-text" for="input-likes" class="block text-sm font-extrabold text-plum mb-2"></label>
+        <textarea id="input-likes" rows="4" class="w-full rounded-2xl border-2 border-mint-deep/40 bg-white/95 p-4 text-base font-bold text-plum focus:outline-none focus:border-mint-deep" data-i18n-placeholder="step1Placeholder"></textarea>
+        <p class="text-xs font-bold text-plum-soft mt-2" data-i18n="skipHint">Если пока нет идей — не переживай, можно пропустить и дописать позже.</p>
+
+        <div class="flex flex-col sm:flex-row gap-3 mt-6">
+          <button type="button" id="step1-next-btn" class="btn-pill flex-1 py-4 px-5 rounded-2xl bg-gradient-to-r from-mint to-mint-deep/60 text-plum font-black text-base border-2 border-white cursor-pointer" data-i18n="nextStepBtn">Дальше →</button>
+          <button type="button" id="step1-skip-btn" class="btn-pill py-4 px-5 rounded-2xl bg-lavender/80 text-plum font-extrabold text-sm border-2 border-white cursor-pointer" data-i18n="skipNowBtn">Пропустить пока</button>
         </div>
-        <span id="budgetBadge" class="badge">10 €</span>
       </div>
-    </section>
 
-    <section class="card" id="stepWho">
-      <h2 id="whoHeading" style="margin:0 0 10px;">Кто вы?</h2>
-      <div id="rosterGrid" class="grid"></div>
-    </section>
+      <!-- Step 2 -->
+      <div id="onboarding-step-2" class="hidden">
+        <label for="input-dislikes" class="block text-sm font-extrabold text-plum mb-2" data-i18n="step2Label">Что тебе лучше НЕ дарить?</label>
+        <textarea id="input-dislikes" rows="3" class="w-full rounded-2xl border-2 border-blush-deep/40 bg-white/95 p-4 text-base font-bold text-plum focus:outline-none focus:border-blush-deep" data-i18n-placeholder="step2Placeholder"></textarea>
 
-    <section class="card" id="stepMe" hidden>
-      <div class="between" style="margin-bottom:12px;">
-        <div>
-          <div class="muted" id="selectedLabel">Вы выбрали:</div>
-          <h2 id="meName" style="margin:0;"></h2>
-        </div>
-        <div class="row">
-          <button id="goBoardBtn" type="button" class="secondary">Все пожелания</button>
-          <button id="switchUserBtn" type="button" class="secondary">Сменить</button>
+        <label for="input-allergies" class="block text-sm font-extrabold text-plum mt-4 mb-2" data-i18n="allergiesLabel">Аллергии или размеры (если важно)</label>
+        <input id="input-allergies" type="text" class="w-full rounded-2xl border-2 border-lavender-deep/40 bg-white/95 p-4 text-base font-bold text-plum focus:outline-none focus:border-lavender-deep" data-i18n-placeholder="allergiesPlaceholder" />
+
+        <p class="text-xs font-bold text-plum-soft mt-2" data-i18n="skipHint">Если пока нет идей — не переживай, можно пропустить и дописать позже.</p>
+
+        <div class="flex flex-col sm:flex-row gap-3 mt-6">
+          <button type="button" id="step2-back-btn" class="btn-pill py-4 px-5 rounded-2xl bg-white text-plum font-extrabold text-sm border-2 border-plum/10 cursor-pointer" data-i18n="prevStepBtn">← Назад</button>
+          <button type="button" id="step2-save-btn" class="btn-pill flex-1 py-4 px-5 rounded-2xl bg-gradient-to-r from-blush to-peach text-plum font-black text-base border-2 border-white cursor-pointer" data-i18n="savePrefsBtn">Сохранить ✨</button>
+          <button type="button" id="step2-skip-btn" class="btn-pill py-4 px-5 rounded-2xl bg-lavender/80 text-plum font-extrabold text-sm border-2 border-white cursor-pointer" data-i18n="skipNowBtn">Пропустить пока</button>
         </div>
       </div>
+    </section>
 
-      <div class="row" style="margin-bottom:14px;">
-        <input id="codeInput" type="text" maxlength="1" placeholder="Личный код" style="max-width:170px;" />
-        <button id="revealBtn" type="button" class="primary">Узнать пару</button>
+    <!-- ======================== SCREEN 3: MAIN HUB ======================== -->
+    <section id="view-main" class="hidden glass-card rounded-3xl p-5 sm:p-8 max-w-3xl mx-auto">
+      <div id="main-nudge-banner" class="hidden mb-6 p-4 rounded-2xl bg-peach border-2 border-peach-deep/60 text-plum font-extrabold text-sm sm:text-base flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span class="text-2xl">🔔</span>
+          <span id="main-nudge-text"></span>
+        </div>
+        <button type="button" id="main-nudge-edit-btn" class="btn-pill px-4 py-2 rounded-xl bg-white text-plum font-black text-xs border border-plum/10 cursor-pointer shrink-0" data-i18n="fillNowBtn">Заполнить</button>
       </div>
-      <div id="revealBox" class="pref-card" style="margin-bottom:14px;" hidden></div>
 
-      <div style="margin-bottom:10px;">
-        <label for="likesInput" id="likesLabel">Что вам нравится</label>
-        <textarea id="likesInput" rows="2"></textarea>
+      <div class="text-center mb-7">
+        <span id="main-budget-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-mint text-plum text-xs font-extrabold mb-3"></span>
+        <h2 id="main-greeting" class="font-display font-bold text-2xl sm:text-4xl text-plum mb-1"></h2>
+        <p class="text-sm sm:text-base font-bold text-plum-soft" data-i18n="mainSubtitle">Выбери, что хочешь сделать дальше:</p>
       </div>
-      <div style="margin-bottom:10px;">
-        <label for="dislikesInput" id="dislikesLabel">Чего лучше не дарить</label>
-        <textarea id="dislikesInput" rows="2"></textarea>
-      </div>
-      <div class="row">
-        <button id="savePrefsBtn" type="button" class="primary">Сохранить</button>
-        <span id="saveStatus" class="muted"></span>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <button type="button" id="main-who-btn" class="btn-pill p-6 rounded-3xl bg-gradient-to-br from-blush via-white to-blush border-2 border-white shadow-md text-left cursor-pointer flex flex-col gap-2 min-h-[120px]">
+          <span class="text-4xl">🎁</span>
+          <span class="font-display font-bold text-xl text-plum" data-i18n="btnWhoDoIHave">Кому я дарю?</span>
+          <span class="text-xs sm:text-sm font-bold text-plum-soft" data-i18n="btnWhoDesc">Введи свой личный код (1 символ)</span>
+        </button>
+
+        <button type="button" id="main-board-btn" class="btn-pill p-6 rounded-3xl bg-gradient-to-br from-mint via-white to-mint border-2 border-white shadow-md text-left cursor-pointer flex flex-col gap-2 min-h-[120px]">
+          <span class="text-4xl">📋</span>
+          <span class="font-display font-bold text-xl text-plum" data-i18n="btnAllPrefs">Все и пожелания</span>
+          <span class="text-xs sm:text-sm font-bold text-plum-soft" data-i18n="btnAllDesc">Посмотри, что хочет вся семья</span>
+        </button>
+
+        <button type="button" id="main-edit-btn" class="btn-pill p-6 rounded-3xl bg-gradient-to-br from-lavender via-white to-lavender border-2 border-white shadow-md text-left cursor-pointer flex flex-col gap-2 min-h-[120px]">
+          <span class="text-4xl">✏️</span>
+          <span class="font-display font-bold text-xl text-plum" data-i18n="btnEditPrefs">Изменить мои пожелания</span>
+          <span class="text-xs sm:text-sm font-bold text-plum-soft" data-i18n="btnEditDesc">Обновить, что нравится и чего не нужно</span>
+        </button>
+
+        <button type="button" id="main-switch-btn" class="btn-pill p-6 rounded-3xl bg-gradient-to-br from-peach via-white to-peach border-2 border-white shadow-md text-left cursor-pointer flex flex-col gap-2 min-h-[120px]">
+          <span class="text-4xl">↩️</span>
+          <span class="font-display font-bold text-xl text-plum" data-i18n="btnNotYou">Не ты? Вернуться</span>
+          <span class="text-xs sm:text-sm font-bold text-plum-soft" data-i18n="btnNotYouDesc">Выбрать другого участника</span>
+        </button>
       </div>
     </section>
 
-    <section class="card" id="boardSection">
-      <h2 id="boardHeading" style="margin:0 0 10px;">Пожелания семьи</h2>
-      <div id="boardGrid" class="grid"></div>
+    <!-- ======================== SCREEN 4: CODE LOOKUP ======================== -->
+    <section id="view-lookup" class="hidden glass-card rounded-3xl p-5 sm:p-8 max-w-2xl mx-auto">
+      <div class="flex items-center justify-between gap-2 mb-5">
+        <button type="button" id="lookup-back-btn" class="btn-pill px-4 py-2 rounded-2xl bg-white text-plum font-extrabold text-sm border border-plum/10 cursor-pointer" data-i18n="backMainBtn">← На главную</button>
+        <span class="px-3.5 py-1.5 rounded-full bg-lavender text-plum text-xs font-black">🔒 AES-GCM-256</span>
+      </div>
+
+      <div class="text-center mb-6">
+        <div class="text-5xl mb-2">🎁</div>
+        <h2 class="font-display font-bold text-2xl sm:text-3xl text-plum mb-1" data-i18n="lookupTitle">Кому я дарю?</h2>
+        <p class="text-sm sm:text-base font-bold text-plum-soft" data-i18n="lookupSubtitle">Введи свой личный код (1 цифра или буква), чтобы узнать получателя:</p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 justify-center items-stretch max-w-md mx-auto">
+        <input id="code-input" type="text" maxlength="1" autocomplete="off" class="text-center uppercase font-display font-bold text-3xl tracking-widest rounded-2xl border-2 border-blush-deep/50 bg-white px-5 py-4 w-full sm:w-32 text-plum focus:outline-none focus:border-blush-deep" placeholder="A" />
+        <button type="button" id="reveal-btn" class="btn-pill flex-1 px-6 py-4 rounded-2xl bg-gradient-to-r from-blush via-peach to-lavender text-plum font-black text-base sm:text-lg border-2 border-white cursor-pointer" data-i18n="revealBtn">Узнать! ✨</button>
+      </div>
+
+      <p class="text-center text-[11px] font-bold text-plum-soft mt-3" data-i18n="codeEntropyHint">⚠️ Коды в 1 символ очень удобны, но их легко перебрать — никому не показывай свой код.</p>
+
+      <p id="lookup-error" class="hidden text-center text-sm font-extrabold text-rose-600 mt-4" role="alert"></p>
+
+
+      <div id="reveal-result" style="scroll-margin-top: 1rem" class="hidden mt-7 p-6 rounded-3xl bg-gradient-to-br from-mint/80 via-white to-blush/80 border-2 border-white shadow-lg text-center">
+        <p class="text-xs font-black uppercase tracking-wider text-plum-soft mb-1" data-i18n="youGotLabel">Тебе выпал(а):</p>
+        <h3 id="reveal-name" class="font-display font-bold text-3xl sm:text-4xl text-plum mb-4"></h3>
+
+        <div class="text-left space-y-3 bg-white/85 rounded-2xl p-4 border border-white mb-5">
+          <div>
+            <p id="reveal-likes-label" class="text-xs font-black text-mint-deep uppercase"></p>
+            <p id="reveal-likes" class="text-sm sm:text-base font-bold text-plum mt-0.5"></p>
+          </div>
+          <div>
+            <p class="text-xs font-black text-blush-deep uppercase" data-i18n="dislikesLabel">❌ Лучше не дарить</p>
+            <p id="reveal-dislikes" class="text-sm sm:text-base font-bold text-plum mt-0.5"></p>
+          </div>
+          <div id="reveal-allergies-wrap">
+            <p class="text-xs font-black text-lavender-deep uppercase" data-i18n="allergiesShortLabel">📏 Аллергии / размеры</p>
+            <p id="reveal-allergies" class="text-sm sm:text-base font-bold text-plum mt-0.5"></p>
+          </div>
+        </div>
+
+        <button type="button" id="jump-to-recipient-btn" class="btn-pill w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-mint via-lavender to-blush text-plum font-black text-base sm:text-lg border-2 border-white cursor-pointer" data-i18n="seeWhatTheyLikeBtn">Посмотреть карточку и пожелания 📋</button>
+      </div>
     </section>
 
-    <section class="card" id="adminSection" hidden>
-      <div class="between" style="margin-bottom:12px;">
-        <h2 style="margin:0;">Настройки организатора</h2>
-        <button id="lockAdminBtn" type="button" class="secondary">Закрыть</button>
+    <!-- ======================== SCREEN 5: ALL PEOPLE & PREFERENCES BOARD ======================== -->
+    <section id="view-board" class="hidden glass-card rounded-3xl p-5 sm:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <button type="button" id="board-back-btn" class="btn-pill px-4 py-2 rounded-2xl bg-white text-plum font-extrabold text-sm border border-plum/10 cursor-pointer" data-i18n="backMainBtn">← На главную</button>
+        <span id="board-budget-badge" class="px-4 py-1.5 rounded-full bg-peach text-plum text-xs font-black"></span>
       </div>
 
-      <div class="row" style="margin-bottom:12px;">
-        <input id="newMemberInput" type="text" placeholder="Добавить участника" />
-        <button id="addMemberBtn" type="button" class="primary">Добавить</button>
-        <input id="budgetInput" type="number" min="1" max="500" style="width:95px;" />
-        <button id="saveBudgetBtn" type="button" class="secondary">Бюджет</button>
+      <div class="text-center mb-6">
+        <h2 class="font-display font-bold text-2xl sm:text-3xl text-plum mb-1" data-i18n="boardTitle">Пожелания всей семьи</h2>
+        <p id="board-subtitle-text" class="text-sm sm:text-base font-bold text-plum-soft"></p>
       </div>
 
-      <div id="adminMembers" class="grid" style="margin-bottom:16px;"></div>
-
-      <h3 style="margin:0 0 8px;">Пары (скрыто от участников)</h3>
-      <div id="pairEditor"></div>
-      <div class="row" style="margin-top:12px;">
-        <button id="autoFillBtn" type="button" class="secondary">Заполнить остальные</button>
-        <button id="encryptBtn" type="button" class="primary">Зашифровать и выдать коды</button>
-        <button id="resetDrawBtn" type="button" class="danger">Сбросить жеребьёвку</button>
-      </div>
-      <div id="codesOut" style="margin-top:12px;"></div>
+      <div id="board-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
+
   </div>
 
-  <dialog id="helpDialog">
-    <h2 style="margin-top:0;">Как это работает</h2>
-    <ol>
-      <li>Нажмите на своё имя.</li>
-      <li>Заполните, что вам нравится и чего лучше не дарить.</li>
-      <li>Введите личный код, чтобы увидеть пару и перейти к её пожеланиям.</li>
-    </ol>
-    <div class="row" style="justify-content:flex-end;">
-      <button type="button" class="primary" onclick="helpDialog.close()">Понятно</button>
+  <!-- ======================== ORGANIZER SETTINGS MODAL (PIN 1234) ======================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-[70] bg-black/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="glass-card rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 sm:p-7">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <h2 class="font-display font-bold text-xl sm:text-2xl text-plum flex items-center gap-2">
+          <span>⚙️</span>
+          <span data-i18n="settingsTitle">Настройки организатора</span>
+        </h2>
+        <button type="button" id="close-settings-btn" class="btn-pill w-10 h-10 rounded-xl bg-white text-plum font-black border border-plum/10 cursor-pointer">✕</button>
+      </div>
+
+      <!-- PIN Gate -->
+      <div id="settings-pin-view" class="text-center py-6">
+        <p class="text-sm sm:text-base font-bold text-plum-soft mb-4" data-i18n="pinPrompt">Введи PIN-код организатора:</p>
+        <div class="flex justify-center gap-2 max-w-xs mx-auto">
+          <input id="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-36 text-center text-2xl tracking-widest font-black rounded-2xl border-2 border-lavender-deep/50 bg-white px-4 py-3 text-plum focus:outline-none focus:border-lavender-deep" />
+          <button type="button" id="pin-submit-btn" class="btn-pill px-5 py-3 rounded-2xl bg-plum text-white font-black cursor-pointer" data-i18n="pinEnterBtn">Войти</button>
+        </div>
+        <p id="pin-error" class="hidden text-xs font-extrabold text-rose-600 mt-3" data-i18n="pinError">Неверный PIN-код!</p>
+      </div>
+
+      <!-- Unlocked Settings Content -->
+      <div id="settings-unlocked-view" class="hidden space-y-5">
+
+        <!-- Cloud Sync Status Badge -->
+        <div class="p-4 rounded-2xl bg-white/85 border border-white flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display font-bold text-base text-plum" data-i18n="cloudTitle">☁️ Синхронизация (Firebase Firestore)</h3>
+            <p class="text-xs font-bold text-plum-soft">secret-santa-62c8a</p>
+          </div>
+          <span id="cloud-status-badge" class="px-3 py-1.5 rounded-full text-xs font-black bg-amber-100 text-amber-800">Local Mode</span>
+        </div>
+
+        <!-- Gift Budget Editor -->
+        <div class="p-4 rounded-2xl bg-peach/55 border border-white flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display font-bold text-base text-plum" data-i18n="budgetEditorTitle">💶 Бюджет подарка</h3>
+            <p class="text-xs font-bold text-plum-soft" data-i18n="budgetEditorDesc">Отображается на всех карточках и в шапке.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="budget-input" type="number" min="1" max="500" class="w-20 text-center rounded-xl border-2 border-white bg-white px-2 py-2 font-black text-plum" />
+            <span class="font-black text-plum">€</span>
+            <button type="button" id="save-budget-btn" class="btn-pill px-3.5 py-2 rounded-xl bg-plum text-white text-xs font-black cursor-pointer" data-i18n="saveShortBtn">OK</button>
+          </div>
+        </div>
+
+        <!-- Optional Guests (PRIVATE — only in Settings) -->
+        <div class="p-4 rounded-2xl bg-lavender/60 border border-white">
+          <h3 class="font-display font-bold text-base text-plum mb-1" data-i18n="guestsTitle">Дополнительные гости (скрыто от остальных)</h3>
+          <p class="text-xs font-bold text-plum-soft mb-3" data-i18n="guestsDesc">Только ты можешь добавить или убрать Таню и Светлану из списка участников.</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="toggle-tania-btn" class="btn-pill px-4 py-2.5 rounded-2xl text-sm font-extrabold border-2 cursor-pointer"></button>
+            <button type="button" id="toggle-svetlana-btn" class="btn-pill px-4 py-2.5 rounded-2xl text-sm font-extrabold border-2 cursor-pointer"></button>
+          </div>
+        </div>
+
+        <!-- Rename Active Members & Manual Add Person -->
+        <div class="p-4 rounded-2xl bg-white/85 border border-white">
+          <h3 class="font-display font-bold text-base text-plum mb-2" data-i18n="renameTitle">✏️ Имена участников</h3>
+          <div id="rename-members-list" class="space-y-2"></div>
+
+          <form id="add-person-form" class="mt-4 pt-3 border-t border-plum/10 flex flex-col sm:flex-row gap-2">
+            <input id="add-person-input" type="text" class="flex-1 min-w-0 rounded-xl border-2 border-mint-deep/40 bg-white px-3 py-2 text-sm font-bold text-plum focus:outline-none focus:border-mint-deep" data-i18n-placeholder="addPersonPlaceholder" />
+            <button type="submit" id="add-person-btn" class="btn-pill shrink-0 px-4 py-2 rounded-xl bg-mint text-plum text-xs sm:text-sm font-black border border-white cursor-pointer" data-i18n="addPersonBtn">+ Добавить участника</button>
+          </form>
+        </div>
+
+        <!-- Nudge Alerts Inbox -->
+        <div class="p-4 rounded-2xl bg-peach/65 border border-white">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="font-display font-bold text-base text-plum" data-i18n="nudgeInboxTitle">🔔 Уведомления (напоминания)</h3>
+            <button type="button" id="clear-nudges-btn" class="text-xs font-extrabold text-plum-soft hover:text-plum underline cursor-pointer" data-i18n="clearBtn">Очистить</button>
+          </div>
+          <div id="nudge-inbox-list" class="space-y-1.5 text-xs font-bold text-plum"></div>
+        </div>
+
+        <!-- Encrypted Draw Generator -->
+        <div class="p-4 rounded-2xl bg-mint/65 border border-white">
+          <h3 class="font-display font-bold text-base text-plum mb-1" data-i18n="drawTitle">🎲 Генератор зашифрованной жеребьёвки</h3>
+          <p class="text-xs font-bold text-plum-soft mb-2" data-i18n="drawDesc">
+            Создаёт случайное распределение без совпадений с самим собой и шифрует каждую пару через Web Crypto API (PBKDF2 + AES-GCM-256) с 1-символьным кодом (0–9 / A–Z).
+          </p>
+          <p class="text-xs font-extrabold text-rose-700 bg-white/75 rounded-xl p-2.5 mb-3" data-i18n="drawSecurityWarn">
+            ⚠️ Внимание: 1-символьные коды (36 вариантов) очень удобны для семьи, но их легко перебрать при желании. Отправляй код каждому лично!
+          </p>
+
+          <!-- Optional Exclusion Rule -->
+          <div class="p-3 rounded-2xl bg-white/80 border border-white mb-3">
+            <p class="text-xs font-black text-plum mb-2" data-i18n="exclusionsTitle">Исключения (необязательно — кто не дарит кому):</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="excl-a" class="flex-1 min-w-[110px] rounded-xl border border-plum/15 bg-white px-2.5 py-1.5 text-xs font-bold text-plum"></select>
+              <span class="text-xs font-black text-plum-soft">✕</span>
+              <select id="excl-b" class="flex-1 min-w-[110px] rounded-xl border border-plum/15 bg-white px-2.5 py-1.5 text-xs font-bold text-plum"></select>
+              <button type="button" id="add-excl-btn" class="btn-pill shrink-0 px-3 py-1.5 rounded-xl bg-lavender text-plum text-xs font-black cursor-pointer">+</button>
+            </div>
+            <div id="exclusions-list" class="flex flex-wrap gap-1.5 mt-2"></div>
+          </div>
+
+          <!-- Optional hand-picked pairs (kept in memory only: never saved, never synced) -->
+          <div class="p-3 rounded-2xl bg-white/80 border border-white mb-3">
+            <p class="text-xs font-black text-plum mb-1" data-i18n="fixedTitle">Свои пары (необязательно — кто точно дарит кому):</p>
+            <p class="text-[11px] font-bold text-plum-soft mb-2" data-i18n="fixedDesc">Остальные распределятся случайно. Эти пары видны только здесь, не сохраняются и не уходят в облако — после перезагрузки страницы их нужно выбрать заново.</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="fixed-giver" class="flex-1 min-w-[110px] rounded-xl border border-plum/15 bg-white px-2.5 py-1.5 text-xs font-bold text-plum"></select>
+              <span class="text-xs font-black text-plum-soft">→</span>
+              <select id="fixed-receiver" class="flex-1 min-w-[110px] rounded-xl border border-plum/15 bg-white px-2.5 py-1.5 text-xs font-bold text-plum"></select>
+              <button type="button" id="add-fixed-btn" class="btn-pill shrink-0 px-3 py-1.5 rounded-xl bg-lavender text-plum text-xs font-black cursor-pointer">+</button>
+            </div>
+            <div id="fixed-list" class="flex flex-wrap gap-1.5 mt-2"></div>
+          </div>
+
+          <button type="button" id="generate-draw-btn" class="btn-pill w-full py-3 px-4 rounded-2xl bg-plum text-white font-black text-sm cursor-pointer" data-i18n="generateDrawBtn">Сгенерировать новую жеребьёвку и сохранить</button>
+
+          <button type="button" id="reset-draw-btn" class="btn-pill w-full mt-2 py-2.5 px-4 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-800 border-2 border-white font-black text-xs sm:text-sm cursor-pointer" data-i18n="resetDrawBtn">🗑️ Сбросить жеребьёвку</button>
+
+          <button type="button" id="lock-draw-btn" class="hidden btn-pill w-full mt-2 py-2.5 px-4 rounded-2xl bg-white text-plum border-2 border-plum/15 font-black text-xs sm:text-sm cursor-pointer"></button>
+          <p id="lock-draw-hint" class="hidden text-[11px] font-bold text-plum-soft mt-1.5" data-i18n="lockHint">Пока жеребьёвка закреплена, её нельзя пересоздать, сбросить или изменить — ни здесь, ни на других устройствах.</p>
+
+          <button type="button" id="load-draw-btn" class="hidden btn-pill w-full mt-3 py-2.5 px-4 rounded-2xl bg-white text-plum border-2 border-plum/15 font-black text-xs sm:text-sm cursor-pointer" data-i18n="loadDrawBtn">🔓 Показать текущую жеребьёвку (коды и пары)</button>
+
+          <div id="draw-codes-output" class="hidden mt-4">
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-xs font-black text-plum" data-i18n="privateCodesTitle">Приватная таблица «Даритель → Код»:</p>
+              <button type="button" id="copy-codes-btn" class="text-xs font-extrabold text-plum underline cursor-pointer" data-i18n="copyAllBtn">Скопировать всё</button>
+            </div>
+            <div id="draw-codes-table" class="bg-white/90 rounded-2xl p-3 space-y-1.5 text-sm font-bold text-plum border border-white"></div>
+            <div class="flex flex-wrap gap-2 mt-2">
+              <button type="button" id="toggle-matches-btn" class="btn-pill flex-1 py-2.5 px-3 rounded-2xl bg-white text-plum border-2 border-plum/15 font-black text-xs sm:text-sm cursor-pointer"></button>
+              <button type="button" id="save-matches-btn" class="hidden btn-pill flex-1 py-2.5 px-3 rounded-2xl bg-plum text-white font-black text-xs sm:text-sm cursor-pointer" data-i18n="saveMatchesBtn">Сохранить изменения</button>
+              <button type="button" id="cancel-matches-btn" class="hidden btn-pill py-2.5 px-3 rounded-2xl bg-lavender text-plum font-black text-xs sm:text-sm cursor-pointer" data-i18n="cancelBtn">Отмена</button>
+            </div>
+            <p id="matches-hint" class="hidden text-[11px] font-bold text-plum-soft mt-2" data-i18n="matchesHint">Выбери другого получателя — тот, у кого он был, получит прежнего. Коды остаются прежними, новые рассылать не нужно.</p>
+          </div>
+        </div>
+
+        <!-- Backup Export -->
+        <div class="p-4 rounded-2xl bg-blush/55 border border-white flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display font-bold text-base text-plum" data-i18n="backupTitle">💾 Резервная копия (JSON)</h3>
+            <p class="text-xs font-bold text-plum-soft" data-i18n="backupDesc">Скачать всех участников, пожелания и зашифрованную жеребьёвку.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="export-json-btn" class="btn-pill px-4 py-2.5 rounded-2xl bg-white text-plum font-black text-xs border border-plum/10 cursor-pointer" data-i18n="downloadJsonBtn">Скачать JSON</button>
+            <button type="button" id="import-json-btn" class="btn-pill px-4 py-2.5 rounded-2xl bg-white text-plum font-black text-xs border border-plum/10 cursor-pointer" data-i18n="importJsonBtn">Восстановить из JSON</button>
+            <input type="file" id="import-json-input" accept="application/json,.json" class="hidden" />
+          </div>
+        </div>
+
+      </div>
     </div>
-  </dialog>
+  </div>
 
-  <dialog id="resetDialog">
-    <h2 style="margin-top:0;">Сбросить жеребьёвку?</h2>
-    <p class="muted">Текущие зашифрованные пары и коды будут удалены.</p>
-    <div class="row" style="justify-content:flex-end;">
-      <button type="button" onclick="resetDialog.close()">Отмена</button>
-      <button type="button" class="danger" id="confirmResetBtn">Да, сбросить</button>
+  <!-- ======================== RESET DRAW CONFIRMATION MODAL ======================== -->
+  <div id="reset-confirm-modal" class="hidden fixed inset-0 z-[85] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl w-full max-w-md p-6 text-center">
+      <div class="text-4xl mb-2">⚠️</div>
+      <h3 class="font-display font-bold text-xl text-plum mb-2" data-i18n="resetConfirmTitle">Сбросить жеребьёвку?</h3>
+      <p class="text-sm font-bold text-plum-soft mb-6" data-i18n="resetConfirmMsg">Это удалит все текущие зашифрованные пары. Всем понадобятся новые коды после следующей жеребьёвки.</p>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button type="button" id="reset-cancel-btn" class="btn-pill flex-1 py-3 px-4 rounded-2xl bg-white text-plum font-extrabold text-sm border border-plum/10 cursor-pointer" data-i18n="cancelBtn">Отмена</button>
+        <button type="button" id="reset-confirm-btn" class="btn-pill flex-1 py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm border-2 border-white cursor-pointer" data-i18n="resetConfirmYesBtn">Да, сбросить</button>
+      </div>
     </div>
-  </dialog>
+  </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+  <!-- ======================== COMPLETE SELF-CONTAINED SCRIPT ======================== -->
+  <script>
+    "use strict";
 
-    const FIREBASE_CONFIG = {
+    /* ------------------ CONSTANTS ------------------ */
+    const STORAGE_KEY = "family_secret_santa_2026_v6";
+    const LANG_KEY = "santa_2026_lang";
+    const ZOOM_KEY = "santa_2026_zoom";
+    const THEME_KEY = "santa_2026_theme";
+    const ORGANIZER_PIN = "1234";
+    const CODE_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const FIRESTORE_DOC_PATH = "secret_santa_2026/family_state";
+
+    const DEFAULT_FIREBASE_CONFIG = {
       apiKey: "AIzaSyBI3n_Srrb6-ViJ6ZGek8Qpi24DKtEfQqQ",
       authDomain: "secret-santa-62c8a.firebaseapp.com",
       projectId: "secret-santa-62c8a",
@@ -292,480 +765,1987 @@
       appId: "1:601405815262:web:29844e9329c1c02114054f"
     };
 
-    const STORAGE_KEY = "ss_2026_state_v2";
-    const ADMIN_PIN = "1234";
+    const BASE_MEMBER_IDS = ["liza", "yan", "inna", "sergei", "lena_egorovna", "lena_leonidovna", "kostia"];
 
-    const DEFAULT_MEMBERS = [
-      { id: "inna", names: { ru: "Инна", es: "Inna", en: "Inna" }, active: true },
-      { id: "kostia", names: { ru: "Костя", es: "Kostia", en: "Kostia" }, active: true },
-      { id: "lena_e", names: { ru: "Лена Егоровна", es: "Lena Egorovna", en: "Lena Egorovna" }, active: true },
-      { id: "lena_l", names: { ru: "Лена Леонидовна", es: "Lena Leonidovna", en: "Lena Leonidovna" }, active: true },
-      { id: "liza", names: { ru: "Лиза", es: "Liza", en: "Liza" }, active: true },
-      { id: "sergei", names: { ru: "Серёжа", es: "Sergei", en: "Sergei" }, active: true },
-      { id: "svetlana", names: { ru: "Светлана", es: "Svetlana", en: "Svetlana" }, active: true },
-      { id: "tania", names: { ru: "Таня", es: "Tania", en: "Tania" }, active: true },
-      { id: "yan", names: { ru: "Ян", es: "Yan", en: "Yan" }, active: true }
-    ];
-
-    const PINNED_ASSIGNMENTS = {
-      inna: "yan",
-      liza: "inna",
-      lena_e: "tania",
-      tania: "svetlana"
+    const ROSTER_LABELS = {
+      liza:            { ru: "Лиза",            es: "Liza",            en: "Liza" },
+      yan:             { ru: "Ян",              es: "Yan",             en: "Yan" },
+      inna:            { ru: "Инна",            es: "Inna",            en: "Inna" },
+      sergei:          { ru: "Серёжа",          es: "Sergei",          en: "Sergei" },
+      lena_egorovna:   { ru: "Лена Егоровна",   es: "Lena Egorovna",   en: "Lena Egorovna" },
+      lena_leonidovna: { ru: "Лена Леонидовна", es: "Lena Leonidovna", en: "Lena Leonidovna" },
+      kostia:          { ru: "Костя",           es: "Kostia",          en: "Kostia" },
+      tania:           { ru: "Таня",            es: "Tania",           en: "Tania" },
+      svetlana:        { ru: "Светлана",        es: "Svetlana",        en: "Svetlana" }
     };
 
     const I18N = {
-      ru: { title: "Тайный Санта 2026", sub: "Семейный бюджет: до {b} €", who: "Кто вы?", board: "Пожелания семьи", likes: "Что вам нравится", dislikes: "Чего лучше не дарить", save: "Сохранить", saved: "Сохранено", reveal: "Узнать пару" },
-      es: { title: "Amigo Invisible 2026", sub: "Presupuesto familiar: hasta {b} €", who: "¿Quién eres?", board: "Deseos de la familia", likes: "Qué te gusta", dislikes: "Qué evitar", save: "Guardar", saved: "Guardado", reveal: "Ver pareja" },
-      en: { title: "Secret Santa 2026", sub: "Family budget: up to {b} €", who: "Who are you?", board: "Family wishes", likes: "What you like", dislikes: "What to avoid", save: "Save", saved: "Saved", reveal: "Reveal match" }
+      ru: {
+        appTitle: "Тайный Санта 2026",
+        budgetSubtitle: "Семейный бюджет: до {b} €",
+        budgetBadge: "Бюджет: до {b} €",
+        zoomLabel: "Размер текста:",
+        musicOff: "Музыка: выкл",
+        welcomeBadge: "Добро пожаловать в наш семейный обмен подарками",
+        welcomeTitle: "Привет! Кто ты?",
+        welcomeSubtitle: "Нажми на своё имя, чтобы поделиться пожеланиями (до {b} €) и узнать, кому ты даришь подарок.",
+        statusDone: "Готово",
+        statusWaiting: "Ждёт заполнения",
+        backBtn: "Назад",
+        backMainBtn: "← На главную",
+        skipHint: "Если пока нет идей — не переживай, можно пропустить и дописать позже.",
+        skipNowBtn: "Пропустить пока",
+        nextStepBtn: "Дальше →",
+        prevStepBtn: "← Назад",
+        savePrefsBtn: "Сохранить ✨",
+        step1Badge: "Шаг 1 из 2",
+        step2Badge: "Шаг 2 из 2",
+        step1Title: "Чему ты обрадуешься? 💚",
+        step1Sub: "Напиши пару идей для подарка до {b} €",
+        step1Label: "Что ты любишь или что тебе пригодится? (до {b} €)",
+        step1Placeholder: "Например: тёплые носки, любимый чай, шоколад, интересная книга...",
+        step2Title: "Чего лучше не дарить? ❌",
+        step2Sub: "Так твоему Санте будет проще не промахнуться",
+        step2Label: "Что тебе не подходит или точно не нужно?",
+        step2Placeholder: "Например: кружки, статуэтки, сладкое с орехами, свечи...",
+        allergiesLabel: "Аллергии или размеры (если важно)",
+        allergiesPlaceholder: "Например: носки 40, без глютена...",
+        nudgeBannerText: "Кто-то из семьи уже ждёт твои пожелания! Подскажи, чему ты обрадуешься и чего лучше не дарить (до {b} €).",
+        fillNowBtn: "Заполнить",
+        mainGreeting: "Привет, {name}! 🎄",
+        mainSubtitle: "Выбери, что хочешь сделать дальше:",
+        btnWhoDoIHave: "Кому я дарю?",
+        btnWhoDesc: "Введи свой личный код (1 символ)",
+        btnAllPrefs: "Все и пожелания",
+        btnAllDesc: "Посмотри, что хочет вся семья",
+        btnEditPrefs: "Изменить мои пожелания",
+        btnEditDesc: "Обновить, что нравится и чего не нужно",
+        btnNotYou: "Не ты? Вернуться",
+        btnNotYouDesc: "Выбрать другого участника",
+        lookupTitle: "Кому я дарю?",
+        lookupSubtitle: "Введи свой личный код (1 цифра или буква), чтобы узнать получателя:",
+        codeEntropyHint: "⚠️ Коды в 1 символ очень удобны, но их легко перебрать — никому не показывай свой код.",
+        revealBtn: "Узнать! ✨",
+        codeEmptyErr: "Введи 1 символ (цифру или букву).",
+        codeInvalidErr: "Код не подошёл. Проверь символ и попробуй ещё раз!",
+        youGotLabel: "Тебе выпал(а):",
+        likesLabel: "💚 Чему обрадуется (до {b} €)",
+        dislikesLabel: "❌ Лучше не дарить",
+        allergiesShortLabel: "📏 Аллергии / размеры",
+        seeWhatTheyLikeBtn: "Посмотреть карточку и пожелания 📋",
+        emptyText: "Пока не заполнено",
+        boardTitle: "Пожелания всей семьи",
+        boardSubtitle: "Подсказки для душевного подарка до {b} €",
+        nudgeBtn: "Напомнить 🔔",
+        nudgedBadge: "Напоминание отправлено",
+        nudgeSentToast: "Напоминание отправлено для {name}!",
+        savedToast: "Пожелания сохранены! ✨",
+        skippedToast: "Хорошо, можно заполнить позже!",
+        settingsTitle: "Настройки организатора",
+        pinPrompt: "Введи PIN-код организатора:",
+        pinEnterBtn: "Войти",
+        pinError: "Неверный PIN-код!",
+        cloudTitle: "☁️ Синхронизация (Firebase Firestore)",
+        cloudOnline: "🟢 Connected",
+        cloudOffline: "🟡 Local Mode",
+        budgetEditorTitle: "💶 Бюджет подарка",
+        budgetEditorDesc: "Отображается на всех карточках и в шапке.",
+        saveShortBtn: "OK",
+        guestsTitle: "Дополнительные гости (скрыто от остальных)",
+        guestsDesc: "Только ты можешь добавить или убрать Таню и Светлану из списка участников.",
+        addGuest: "+ Добавить: {name}",
+        removeGuest: "✓ В списке: {name} (убрать)",
+        renameTitle: "✏️ Имена участников",
+        addPersonPlaceholder: "Имя нового участника...",
+        addPersonBtn: "+ Добавить",
+        personAddedToast: "{name} добавлен(а) в список!",
+        personRemovedToast: "{name} удалён(а).",
+        removePersonTitle: "Удалить участника",
+        exclusionsTitle: "Исключения (необязательно — кто не дарит кому):",
+        resetDrawBtn: "🗑️ Сбросить жеребьёвку",
+        resetConfirmTitle: "Сбросить жеребьёвку?",
+        resetConfirmMsg: "Это удалит все текущие зашифрованные пары. Всем понадобятся новые коды после следующей жеребьёвки.",
+        resetConfirmYesBtn: "Да, сбросить",
+        cancelBtn: "Отмена",
+        drawResetToast: "Жеребьёвка сброшена.",
+        nudgeInboxTitle: "🔔 Уведомления (напоминания)",
+        clearBtn: "Очистить",
+        noNudgesText: "Пока нет напоминаний.",
+        drawTitle: "🎲 Генератор зашифрованной жеребьёвки",
+        drawDesc: "Создаёт случайное распределение без совпадений с самим собой и шифрует каждую пару через Web Crypto API (PBKDF2 + AES-GCM-256) с 1-символьным кодом (0–9 / A–Z).",
+        drawSecurityWarn: "⚠️ Внимание: 1-символьные коды (36 вариантов) очень удобны для семьи, но их легко перебрать при желании. Отправляй код каждому лично!",
+        generateDrawBtn: "Сгенерировать новую жеребьёвку и сохранить",
+        privateCodesTitle: "Приватная таблица «Даритель → Код»:",
+        copyAllBtn: "Скопировать всё",
+        copiedToast: "Скопировано в буфер обмена!",
+        drawDoneToast: "Жеребьёвка создана и зашифрована! 🎉",
+        backupTitle: "💾 Резервная копия (JSON)",
+        backupDesc: "Скачать всех участников, пожелания и зашифрованную жеребьёвку.",
+        downloadJsonBtn: "Скачать JSON",
+        guestAddedToast: "{name} добавлен(а) в список!",
+        guestRemovedToast: "{name} убран(а) из списка.",
+        fixedTitle: "Свои пары (необязательно — кто точно дарит кому):",
+        fixedDesc: "Остальные распределятся случайно. Эти пары видны только здесь, не сохраняются и не уходят в облако — после перезагрузки страницы их нужно выбрать заново.",
+        fixedGiverTakenErr: "{name} уже дарит кому-то в своих парах.",
+        fixedReceiverTakenErr: "{name} уже получает подарок в своих парах.",
+        fixedExcludedErr: "Эта пара запрещена исключениями.",
+        exclFixedErr: "Эта пара уже выбрана в «Своих парах» — сначала убери её там.",
+        drawImpossibleErr: "С такими парами и исключениями распределить подарки невозможно. Убери часть условий.",
+        drawNeedTwoErr: "Нужно минимум два участника.",
+        confirmRedraw: "Текущая жеребьёвка будет заменена, и всем понадобятся новые коды. Продолжить?",
+        confirmRemovePerson: "Удалить {name} из списка участников?",
+        noDrawErr: "Жеребьёвка ещё не проведена — спроси организатора.",
+        loadDrawBtn: "🔓 Показать текущую жеребьёвку (коды и пары)",
+        loadingDraw: "Расшифровываю…",
+        loadDrawFailed: "Не удалось расшифровать жеребьёвку.",
+        showMatchesBtn: "👁 Показать, кто кому дарит",
+        hideMatchesBtn: "🙈 Скрыть, кто кому дарит",
+        saveMatchesBtn: "Сохранить изменения",
+        matchesHint: "Выбери другого получателя — тот, у кого он был, получит прежнего. Коды остаются прежними, новые рассылать не нужно.",
+        matchSelfErr: "{name} не может дарить самому себе.",
+        matchExcludedErr: "Пара {a} → {b} запрещена исключениями.",
+        matchesSavedToast: "Пары обновлены, коды остались прежними.",
+        lockDrawBtn: "🔒 Закрепить жеребьёвку (защита от изменений)",
+        unlockDrawBtn: "🔓 Жеребьёвка закреплена — снять защиту",
+        lockHint: "Пока жеребьёвка закреплена, её нельзя пересоздать, сбросить или изменить — ни здесь, ни на других устройствах.",
+        drawLockedErr: "Жеребьёвка закреплена. Сначала сними защиту.",
+        drawLockedToast: "Жеребьёвка закреплена 🔒",
+        confirmUnlock: "Снять защиту? После этого жеребьёвку снова можно будет изменить или сбросить.",
+        importJsonBtn: "Восстановить из JSON",
+        confirmImport: "Заменить ВСЕ текущие данные (участники, пожелания, жеребьёвка) данными из этого файла?",
+        importDoneToast: "Данные восстановлены из файла.",
+        importBadErr: "Этот файл не похож на резервную копию.",
+        codeNotYoursErr: "Это код другого участника, а не {name}. Проверь код или вернись и выбери своё имя."
+      },
+      es: {
+        appTitle: "Amigo Invisible 2026",
+        budgetSubtitle: "Presupuesto familiar: {b} €",
+        budgetBadge: "Presupuesto: hasta {b} €",
+        zoomLabel: "Tamaño de texto:",
+        musicOff: "Música: no",
+        welcomeBadge: "Bienvenido al intercambio familiar de regalos",
+        welcomeTitle: "¡Hola! ¿Quién eres?",
+        welcomeSubtitle: "Pulsa tu nombre para poner tus gustos (hasta {b} €) y ver a quién regalas.",
+        statusDone: "Listo",
+        statusWaiting: "Pendiente",
+        backBtn: "Atrás",
+        backMainBtn: "← Inicio",
+        skipHint: "Si aún no lo sabes, puedes saltarlo y rellenarlo después.",
+        skipNowBtn: "Puedes saltar por ahora",
+        nextStepBtn: "Siguiente →",
+        prevStepBtn: "← Atrás",
+        savePrefsBtn: "Guardar preferencias ✨",
+        step1Badge: "Paso 1 de 2",
+        step2Badge: "Paso 2 de 2",
+        step1Title: "¿Qué te gusta? 💚",
+        step1Sub: "Ideas de regalos de hasta {b} €",
+        step1Label: "¿Qué te gusta o necesitas? (menos de {b} €)",
+        step1Placeholder: "Ej.: calcetines, snacks, té, un libro...",
+        step2Title: "¿Qué NO quieres? ❌",
+        step2Sub: "Ayuda a tu Amigo Invisible a acertar",
+        step2Label: "¿Qué NO te gusta o NO necesitas?",
+        step2Placeholder: "Ej.: tazas, mantas, figuritas...",
+        allergiesLabel: "Alergias o tallas (opcional)",
+        allergiesPlaceholder: "Ej.: talla 40, sin gluten...",
+        nudgeBannerText: "¡Alguien de la familia espera tus preferencias! Por favor, rellena qué te gusta y qué no (hasta {b} €).",
+        fillNowBtn: "Rellenar",
+        mainGreeting: "¡Hola, {name}! 🎄",
+        mainSubtitle: "Elige qué quieres hacer ahora:",
+        btnWhoDoIHave: "¿A quién tengo?",
+        btnWhoDesc: "Introduce tu código personal (1 carácter)",
+        btnAllPrefs: "Todos y sus gustos",
+        btnAllDesc: "Mira qué le gusta a toda la familia",
+        btnEditPrefs: "Editar mis gustos",
+        btnEditDesc: "Actualizar qué me gusta y qué no",
+        btnNotYou: "¿No eres tú? Volver",
+        btnNotYouDesc: "Elegir otra persona",
+        lookupTitle: "¿A quién tengo?",
+        lookupSubtitle: "Introduce tu código personal (1 número o letra) para descubrirlo:",
+        codeEntropyHint: "⚠️ Los códigos de 1 carácter son muy cómodos pero fáciles de adivinar: no lo compartas.",
+        revealBtn: "¡Descubrir! ✨",
+        codeEmptyErr: "Introduce 1 carácter (número o letra).",
+        codeInvalidErr: "Código incorrecto. ¡Revisa e inténtalo de nuevo!",
+        youGotLabel: "Te ha tocado:",
+        likesLabel: "💚 Le gusta / necesita (hasta {b} €)",
+        dislikesLabel: "❌ No le gusta / no necesita",
+        allergiesShortLabel: "📏 Alergias / tallas",
+        seeWhatTheyLikeBtn: "¡Ver qué le gusta! 📋",
+        emptyText: "Aún sin rellenar",
+        boardTitle: "Todos los participantes y gustos",
+        boardSubtitle: "Pistas para el regalo perfecto de hasta {b} €",
+        nudgeBtn: "Recordar 🔔",
+        nudgedBadge: "Recordatorio enviado",
+        nudgeSentToast: "¡Recordatorio enviado a {name}!",
+        savedToast: "¡Preferencias guardadas! ✨",
+        skippedToast: "¡Vale, puedes rellenarlo después!",
+        settingsTitle: "Ajustes del organizador",
+        pinPrompt: "Introduce el PIN de organizador:",
+        pinEnterBtn: "Entrar",
+        pinError: "¡PIN incorrecto!",
+        cloudTitle: "☁️ Sincronización (Firebase Firestore)",
+        cloudOnline: "🟢 Connected",
+        cloudOffline: "🟡 Local Mode",
+        budgetEditorTitle: "💶 Presupuesto",
+        budgetEditorDesc: "Se muestra en todas las tarjetas.",
+        saveShortBtn: "OK",
+        guestsTitle: "Invitados opcionales (solo visible aquí)",
+        guestsDesc: "Solo tú puedes añadir o quitar a Tania y Svetlana de la lista.",
+        addGuest: "+ Añadir: {name}",
+        removeGuest: "✓ Activo: {name} (quitar)",
+        renameTitle: "✏️ Nombres de participantes",
+        addPersonPlaceholder: "Nombre del nuevo participante...",
+        addPersonBtn: "+ Añadir",
+        personAddedToast: "¡{name} añadido/a a la lista!",
+        personRemovedToast: "{name} eliminado/a.",
+        removePersonTitle: "Eliminar participante",
+        exclusionsTitle: "Exclusiones (opcional — no puede regalar a):",
+        resetDrawBtn: "🗑️ Reiniciar sorteo",
+        resetConfirmTitle: "¿Reiniciar el sorteo?",
+        resetConfirmMsg: "Esto borrará todas las parejas cifradas actuales. Todos necesitarán nuevos códigos tras el próximo sorteo.",
+        resetConfirmYesBtn: "Sí, reiniciar",
+        cancelBtn: "Cancelar",
+        drawResetToast: "Sorteo reiniciado.",
+        nudgeInboxTitle: "🔔 Alertas de recordatorios",
+        clearBtn: "Limpiar",
+        noNudgesText: "No hay recordatorios todavía.",
+        drawTitle: "🎲 Generador de sorteo cifrado",
+        drawDesc: "Crea un sorteo válido sin auto-emparejamientos y cifra cada pareja con Web Crypto API (PBKDF2 + AES-GCM-256) usando códigos de 1 carácter (0–9 / A–Z).",
+        drawSecurityWarn: "⚠️ Aviso: los códigos de 1 carácter (36 opciones) son muy cómodos, pero fáciles de adivinar por fuerza bruta. ¡Envíalos en privado!",
+        generateDrawBtn: "Generar nuevo sorteo y guardar",
+        privateCodesTitle: "Tabla privada «Quien regala → Código»:",
+        copyAllBtn: "Copiar todo",
+        copiedToast: "¡Copiado al portapapeles!",
+        drawDoneToast: "¡Sorteo generado y cifrado! 🎉",
+        backupTitle: "💾 Copia de seguridad (JSON)",
+        backupDesc: "Descarga todos los participantes, gustos y sorteo cifrado.",
+        downloadJsonBtn: "Descargar JSON",
+        guestAddedToast: "¡{name} añadido/a a la lista!",
+        guestRemovedToast: "{name} quitado/a de la lista.",
+        fixedTitle: "Parejas elegidas (opcional — quién regala a quién):",
+        fixedDesc: "El resto se sortea al azar. Estas parejas solo se ven aquí, no se guardan ni se envían a la nube: tras recargar la página hay que elegirlas de nuevo.",
+        fixedGiverTakenErr: "{name} ya regala a alguien en las parejas elegidas.",
+        fixedReceiverTakenErr: "{name} ya recibe regalo en las parejas elegidas.",
+        fixedExcludedErr: "Esta pareja está prohibida por las exclusiones.",
+        exclFixedErr: "Esta pareja ya está en «Parejas elegidas»: quítala allí primero.",
+        drawImpossibleErr: "Con estas parejas y exclusiones el sorteo es imposible. Quita alguna condición.",
+        drawNeedTwoErr: "Hacen falta al menos dos participantes.",
+        confirmRedraw: "El sorteo actual se sustituirá y todos necesitarán códigos nuevos. ¿Continuar?",
+        confirmRemovePerson: "¿Eliminar a {name} de la lista de participantes?",
+        noDrawErr: "El sorteo aún no se ha hecho: pregunta al organizador.",
+        loadDrawBtn: "🔓 Mostrar el sorteo actual (códigos y parejas)",
+        loadingDraw: "Descifrando…",
+        loadDrawFailed: "No se pudo descifrar el sorteo.",
+        showMatchesBtn: "👁 Mostrar quién regala a quién",
+        hideMatchesBtn: "🙈 Ocultar quién regala a quién",
+        saveMatchesBtn: "Guardar cambios",
+        matchesHint: "Elige otro destinatario: quien lo tenía recibe el anterior. Los códigos no cambian, no hace falta reenviarlos.",
+        matchSelfErr: "{name} no puede regalarse a sí mismo/a.",
+        matchExcludedErr: "La pareja {a} → {b} está prohibida por las exclusiones.",
+        matchesSavedToast: "Parejas actualizadas; los códigos siguen igual.",
+        lockDrawBtn: "🔒 Bloquear el sorteo (protección contra cambios)",
+        unlockDrawBtn: "🔓 Sorteo bloqueado — quitar protección",
+        lockHint: "Mientras el sorteo esté bloqueado no se puede rehacer, reiniciar ni editar, ni aquí ni en otros dispositivos.",
+        drawLockedErr: "El sorteo está bloqueado. Quita primero la protección.",
+        drawLockedToast: "Sorteo bloqueado 🔒",
+        confirmUnlock: "¿Quitar la protección? Después el sorteo se podrá cambiar o reiniciar otra vez.",
+        importJsonBtn: "Restaurar desde JSON",
+        confirmImport: "¿Sustituir TODOS los datos actuales (participantes, gustos, sorteo) por los de este archivo?",
+        importDoneToast: "Datos restaurados desde el archivo.",
+        importBadErr: "Este archivo no parece una copia de seguridad.",
+        codeNotYoursErr: "Este código es de otra persona, no de {name}. Revisa el código o vuelve y elige tu nombre."
+      },
+      en: {
+        appTitle: "Secret Santa 2026",
+        budgetSubtitle: "Family budget: €{b}",
+        budgetBadge: "Budget: under €{b}",
+        zoomLabel: "Text size:",
+        musicOff: "Music: off",
+        welcomeBadge: "Welcome to our family gift exchange",
+        welcomeTitle: "Welcome! Who are you?",
+        welcomeSubtitle: "Tap your name to share your gift ideas (under €{b}) and see who you got.",
+        statusDone: "Done",
+        statusWaiting: "Waiting",
+        backBtn: "Back",
+        backMainBtn: "← Home",
+        skipHint: "Not sure yet? You can skip for now and fill it in later.",
+        skipNowBtn: "You can skip for now",
+        nextStepBtn: "Next →",
+        prevStepBtn: "← Back",
+        savePrefsBtn: "Save preferences ✨",
+        step1Badge: "Step 1 of 2",
+        step2Badge: "Step 2 of 2",
+        step1Title: "What do you like? 💚",
+        step1Sub: "Share gift ideas under €{b}",
+        step1Label: "What do you like or need? (Under €{b})",
+        step1Placeholder: "E.g. snacks, cozy socks, tea, a book...",
+        step2Title: "What do you NOT want? ❌",
+        step2Sub: "Help your Secret Santa pick well",
+        step2Label: "What do you NOT like or NOT need?",
+        step2Placeholder: "E.g. a mug, a blanket, figurines...",
+        allergiesLabel: "Allergies or sizes (optional)",
+        allergiesPlaceholder: "E.g. sock size 40, nut allergy...",
+        nudgeBannerText: "Someone in the family is waiting for your preferences! Please fill in what you like and dislike (under €{b}).",
+        fillNowBtn: "Fill in",
+        mainGreeting: "Hi, {name}! 🎄",
+        mainSubtitle: "Choose what you'd like to do next:",
+        btnWhoDoIHave: "Who do I have?",
+        btnWhoDesc: "Enter your personal 1-character code",
+        btnAllPrefs: "All people & preferences",
+        btnAllDesc: "See what everyone in the family likes",
+        btnEditPrefs: "Edit my preferences",
+        btnEditDesc: "Update your likes and dislikes",
+        btnNotYou: "Not you? Go back",
+        btnNotYouDesc: "Pick a different family member",
+        lookupTitle: "Who do I have?",
+        lookupSubtitle: "Enter your personal 1-character code (0–9 or A–Z) to reveal your match:",
+        codeEntropyHint: "⚠️ 1-character codes are convenient but easy to guess — keep your code private.",
+        revealBtn: "Reveal! ✨",
+        codeEmptyErr: "Please enter 1 character (letter or digit).",
+        codeInvalidErr: "Invalid code. Please check your character and try again!",
+        youGotLabel: "You got:",
+        likesLabel: "💚 Likes / needs (under €{b})",
+        dislikesLabel: "❌ Dislikes / doesn't need",
+        allergiesShortLabel: "📏 Allergies / sizes",
+        seeWhatTheyLikeBtn: "See what they like! 📋",
+        emptyText: "Not filled in yet",
+        boardTitle: "All people & preferences",
+        boardSubtitle: "Hints for a lovely gift under €{b}",
+        nudgeBtn: "Nudge 🔔",
+        nudgedBadge: "Reminder sent",
+        nudgeSentToast: "Reminder sent to {name}!",
+        savedToast: "Preferences saved! ✨",
+        skippedToast: "No problem — you can fill it in later!",
+        settingsTitle: "Organizer Settings",
+        pinPrompt: "Enter organizer PIN:",
+        pinEnterBtn: "Unlock",
+        pinError: "Wrong PIN!",
+        cloudTitle: "☁️ Cloud Sync (Firebase Firestore)",
+        cloudOnline: "🟢 Connected",
+        cloudOffline: "🟡 Local Mode",
+        budgetEditorTitle: "💶 Gift Budget",
+        budgetEditorDesc: "Displayed on all cards and header.",
+        saveShortBtn: "OK",
+        guestsTitle: "Optional guests (private to organizer)",
+        guestsDesc: "Only you can add or remove Tania and Svetlana from the Welcome screen.",
+        addGuest: "+ Add: {name}",
+        removeGuest: "✓ Active: {name} (remove)",
+        renameTitle: "✏️ Rename Participants",
+        addPersonPlaceholder: "New person's name...",
+        addPersonBtn: "+ Add Person",
+        personAddedToast: "{name} added to roster!",
+        personRemovedToast: "{name} removed.",
+        removePersonTitle: "Remove person",
+        exclusionsTitle: "Exclusions (optional — cannot gift to):",
+        resetDrawBtn: "🗑️ Reset Draw",
+        resetConfirmTitle: "Reset Draw?",
+        resetConfirmMsg: "This will erase all current encrypted matches. Everyone will need new codes after the next draw.",
+        resetConfirmYesBtn: "Yes, reset",
+        cancelBtn: "Cancel",
+        drawResetToast: "Draw has been reset.",
+        nudgeInboxTitle: "🔔 Nudge Alerts Inbox",
+        clearBtn: "Clear",
+        noNudgesText: "No reminders yet.",
+        drawTitle: "🎲 Encrypted Draw Generator",
+        drawDesc: "Generates a valid derangement (no self-matches) and encrypts each pair with Web Crypto API (PBKDF2 + AES-GCM-256) using 1-character codes (0–9 / A–Z).",
+        drawSecurityWarn: "⚠️ Note: 1-character codes (36 possibilities) are super easy for family, but trivial to brute-force offline. Share codes privately!",
+        generateDrawBtn: "Generate New Draw & Save",
+        privateCodesTitle: "Private Giver → Code list:",
+        copyAllBtn: "Copy all",
+        copiedToast: "Copied to clipboard!",
+        drawDoneToast: "New encrypted draw saved! 🎉",
+        backupTitle: "💾 JSON Backup",
+        backupDesc: "Download all members, preferences, and encrypted payloads.",
+        downloadJsonBtn: "Download JSON",
+        guestAddedToast: "{name} added to roster!",
+        guestRemovedToast: "{name} removed from roster.",
+        fixedTitle: "Chosen pairs (optional — who definitely gifts to whom):",
+        fixedDesc: "Everyone else is drawn at random. These pairs are only visible here, are never saved or sent to the cloud — after reloading the page you need to pick them again.",
+        fixedGiverTakenErr: "{name} already gifts to someone in the chosen pairs.",
+        fixedReceiverTakenErr: "{name} already receives a gift in the chosen pairs.",
+        fixedExcludedErr: "This pair is forbidden by the exclusions.",
+        exclFixedErr: "This pair is already in “Chosen pairs” — remove it there first.",
+        drawImpossibleErr: "No valid draw exists with these pairs and exclusions. Remove some of the conditions.",
+        drawNeedTwoErr: "At least two participants are needed.",
+        confirmRedraw: "The current draw will be replaced and everyone will need new codes. Continue?",
+        confirmRemovePerson: "Remove {name} from the participants?",
+        noDrawErr: "The draw has not been made yet — ask the organizer.",
+        loadDrawBtn: "🔓 Show the current draw (codes and pairs)",
+        loadingDraw: "Decrypting…",
+        loadDrawFailed: "Could not decrypt the draw.",
+        showMatchesBtn: "👁 Show who gifts to whom",
+        hideMatchesBtn: "🙈 Hide who gifts to whom",
+        saveMatchesBtn: "Save changes",
+        matchesHint: "Pick a different recipient — whoever had them gets the previous one. Codes stay the same, no need to resend them.",
+        matchSelfErr: "{name} cannot gift to themselves.",
+        matchExcludedErr: "The pair {a} → {b} is forbidden by the exclusions.",
+        matchesSavedToast: "Pairs updated; the codes stay the same.",
+        lockDrawBtn: "🔒 Lock the draw (protect against changes)",
+        unlockDrawBtn: "🔓 Draw is locked — remove protection",
+        lockHint: "While the draw is locked it cannot be regenerated, reset or edited — here or on other devices.",
+        drawLockedErr: "The draw is locked. Remove the protection first.",
+        drawLockedToast: "Draw locked 🔒",
+        confirmUnlock: "Remove the protection? The draw can then be changed or reset again.",
+        importJsonBtn: "Restore from JSON",
+        confirmImport: "Replace ALL current data (participants, wishes, draw) with the data from this file?",
+        importDoneToast: "Data restored from the file.",
+        importBadErr: "This file does not look like a backup.",
+        codeNotYoursErr: "This code belongs to someone else, not {name}. Check the code, or go back and pick your own name."
+      }
     };
 
-    // Decor: snow + flying Santa-hat capybaras
-    const sky = document.getElementById("sky");
-    for (let i = 0; i < 24; i++) {
-      const f = document.createElement("div");
-      f.className = "flake";
-      f.textContent = "❄";
-      f.style.setProperty("--x", `${(i * 4.3) % 100}%`);
-      f.style.setProperty("--size", `${11 + (i % 4) * 4}px`);
-      f.style.setProperty("--sdur", `${9 + (i % 7) * 2}s`);
-      f.style.setProperty("--sdelay", `-${i * 0.7}s`);
-      sky.appendChild(f);
-    }
-    [
-      { top: "14%", dur: "26s", delay: "0s" },
-      { top: "48%", dur: "32s", delay: "-11s" },
-      { top: "76%", dur: "29s", delay: "-19s" }
-    ].forEach(c => {
-      const el = document.createElement("div");
-      el.className = "capy";
-      el.textContent = "🎅🦫";
-      el.style.setProperty("--top", c.top);
-      el.style.setProperty("--dur", c.dur);
-      el.style.setProperty("--delay", c.delay);
-      sky.appendChild(el);
-    });
+    /* ------------------ STATE ------------------ */
+    let currentLang = "ru";
+    let currentZoom = 100;
+    let currentTheme = "light";
+    let currentUserId = null;
+    let lastRevealedId = null;
+    let settingsUnlocked = false;
+    let appState = null;
 
-    // 5-song Web Audio music box medley with smooth fade-out/fade-in
-    const SONGS = [
-      [659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 783.99, 523.25, 587.33, 659.25],
-      [523.25, 698.46, 698.46, 783.99, 698.46, 659.25, 587.33, 587.33, 587.33, 880.0, 880.0],
-      [783.99, 880.0, 783.99, 659.25, 523.25, 523.25, 783.99, 880.0, 783.99, 659.25, 587.33],
-      [523.25, 523.25, 587.33, 523.25, 698.46, 659.25, 523.25, 523.25, 587.33, 523.25, 783.99],
-      [659.25, 659.25, 783.99, 659.25, 587.33, 523.25, 587.33, 659.25, 783.99, 659.25, 523.25]
-    ];
-    let audioCtx = null, masterGain = null, musicTimer = null, musicOn = false, songIdx = 0, noteIdx = 0;
+    let firestoreDocRef = null;
+    let cloudOnline = false;
+    let isApplyingRemote = false;
 
-    function ensureAudio() {
-      if (audioCtx) return;
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new Ctx();
-      masterGain = audioCtx.createGain();
-      masterGain.gain.value = 0.0001;
-      masterGain.connect(audioCtx.destination);
-    }
+    // Hand-picked giver -> receiver pairs for the next draw. Deliberately kept in
+    // memory only: putting them into appState would sync them to the cloud in plain text.
+    let fixedPairs = [];
+    let onboardingStep = 1;
+    // Organizer's decrypted view of the current draw: { signature, rows, draft, show }.
+    // Memory only, like fixedPairs; rebuilt from the encrypted draw on request.
+    let drawView = null;
 
-    function playNote(freq) {
-      if (!audioCtx || !masterGain) return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.exponentialRampToValueAtTime(0.14, now + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.58);
-    }
-
-    function fadeMaster(target, ms = 450) {
-      if (!audioCtx || !masterGain) return;
-      const now = audioCtx.currentTime;
-      masterGain.gain.cancelScheduledValues(now);
-      masterGain.gain.setValueAtTime(Math.max(masterGain.gain.value, 0.0001), now);
-      masterGain.gain.exponentialRampToValueAtTime(Math.max(target, 0.0001), now + ms / 1000);
-    }
-
-    function scheduleSong() {
-      clearInterval(musicTimer);
-      musicTimer = setInterval(() => {
-        if (!musicOn) return;
-        const notes = SONGS[songIdx];
-        playNote(notes[noteIdx % notes.length]);
-        noteIdx++;
-        if (noteIdx >= notes.length) {
-          noteIdx = 0;
-          fadeMaster(0.0001, 450);
-          setTimeout(() => {
-            songIdx = (songIdx + 1) % SONGS.length;
-            if (musicOn) fadeMaster(0.55, 550);
-          }, 550);
-        }
-      }, 620);
-    }
-
-    function toggleMusic() {
-      ensureAudio();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      musicOn = !musicOn;
-      if (musicOn) {
-        fadeMaster(0.55, 500);
-        scheduleSong();
-        document.getElementById("musicBtn").textContent = "♪ Музыка: вкл";
-      } else {
-        fadeMaster(0.0001, 350);
-        clearInterval(musicTimer);
-        document.getElementById("musicBtn").textContent = "♪ Музыка: выкл";
-      }
-    }
-
-    function nextSong() {
-      ensureAudio();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      musicOn = true;
-      document.getElementById("musicBtn").textContent = "♪ Музыка: вкл";
-      fadeMaster(0.0001, 300);
-      setTimeout(() => {
-        songIdx = (songIdx + 1) % SONGS.length;
-        noteIdx = 0;
-        fadeMaster(0.55, 500);
-        scheduleSong();
-      }, 350);
-    }
-
-    // State
-    let state = loadLocal();
-    let currentUser = localStorage.getItem("ss_current_user") || null;
-    let adminOpen = false;
-    let dbDocRef = null;
-
-    function loadLocal() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-        return normalizeState(raw);
-      } catch (_) {
-        return normalizeState({});
-      }
-    }
-
-    function normalizeState(raw) {
-      const members = Array.isArray(raw.members) && raw.members.length
-        ? raw.members.map(m => m.id === "luis"
-            ? { id: "svetlana", names: { ru: "Светлана", es: "Svetlana", en: "Svetlana" }, active: m.active !== false }
-            : m)
-        : structuredClone(DEFAULT_MEMBERS);
-      if (!members.some(m => m.id === "inna")) members.push({ id: "inna", names: { ru: "Инна", es: "Inna", en: "Inna" }, active: true });
-      if (!members.some(m => m.id === "svetlana")) members.push({ id: "svetlana", names: { ru: "Светлана", es: "Svetlana", en: "Svetlana" }, active: true });
-
+    function createEmptyMember(id) {
       return {
-        lang: raw.lang || "ru",
-        budget: Number(raw.budget) || 10,
-        members,
-        prefs: raw.prefs || {},
-        draftPairs: raw.draftPairs || {},
-        encryptedDraws: raw.encryptedDraws || {}
+        id,
+        customName: "",
+        likes: "",
+        dislikes: "",
+        allergies: "",
+        completed: false,
+        skipped: false,
+        nudged: false
       };
     }
 
-    function nameOf(id) {
-      const m = state.members.find(x => x.id === id);
-      return m?.names?.[state.lang] || m?.names?.ru || id;
+    // Fills in whatever a stored / remote state is missing, so the UI never meets a hole.
+    function normalizeState(raw) {
+      const state = Object.assign(createDefaultState(), raw);
+      if (!(Number(state.budget) > 0)) state.budget = 10;
+      ["activeIds", "exclusions", "nudges", "encryptedDraws"].forEach((key) => {
+        if (!Array.isArray(state[key])) state[key] = [];
+      });
+      // The guest "luis" was replaced by "svetlana": drop him from data saved earlier.
+      state.activeIds = state.activeIds.filter((id) => id !== "luis");
+      state.exclusions = state.exclusions.filter((ex) => ex.a !== "luis" && ex.b !== "luis");
+      // Example draws from the old page (codes 1-7) are not real: clear them out.
+      if (state.isDemoDraw) state.encryptedDraws = [];
+      state.isDemoDraw = false;
+      delete state.demoHints;
+      state.drawLocked = Boolean(state.drawLocked) && state.encryptedDraws.length > 0;
+      if (!state.members || typeof state.members !== "object") state.members = {};
+      Object.keys(ROSTER_LABELS).concat(state.activeIds).forEach((id) => {
+        if (!state.members[id]) state.members[id] = createEmptyMember(id);
+      });
+      return state;
     }
 
-    function activeMembers() {
-      return state.members
-        .filter(m => m.active !== false)
-        .sort((a, b) => nameOf(a.id).localeCompare(nameOf(b.id), state.lang));
+    function createDefaultState() {
+      const members = {};
+      Object.keys(ROSTER_LABELS).forEach((id) => {
+        members[id] = createEmptyMember(id);
+      });
+      return {
+        budget: 10,
+        activeIds: [...BASE_MEMBER_IDS],
+        exclusions: [],
+        members,
+        nudges: [],
+        encryptedDraws: [],
+        isDemoDraw: false,
+        drawLocked: false
+      };
     }
 
-    function saveState(push = true) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (push && dbDocRef) setDoc(dbDocRef, state, { merge: true }).catch(() => {});
-    }
-
-    function buildPairs(existing = {}) {
-      const ids = activeMembers().map(m => m.id);
-      const pairs = {};
-      for (const [g, r] of Object.entries(PINNED_ASSIGNMENTS)) {
-        if (ids.includes(g) && ids.includes(r)) pairs[g] = r;
-      }
-      const used = new Set(Object.values(pairs));
-      for (const g of ids) {
-        if (!pairs[g] && existing[g] && existing[g] !== g && ids.includes(existing[g]) && !used.has(existing[g])) {
-          pairs[g] = existing[g];
-          used.add(existing[g]);
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.members && Array.isArray(parsed.activeIds)) {
+            return normalizeState(parsed);
+          }
         }
-      }
-      const remG = ids.filter(id => !pairs[id]);
-      const remR = ids.filter(id => !used.has(id));
-      function solve(i, pool) {
-        if (i === remG.length) return true;
-        const g = remG[i];
-        const shuffled = pool.slice().sort(() => Math.random() - 0.5).filter(r => r !== g);
-        for (const r of shuffled) {
-          pairs[g] = r;
-          if (solve(i + 1, pool.filter(x => x !== r))) return true;
-          delete pairs[g];
-        }
-        return false;
-      }
-      solve(0, remR);
-      return pairs;
+      } catch (_) {}
+      return createDefaultState();
     }
 
-    async function deriveKey(code, salt) {
-      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
-      return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (_) {}
+      if (firestoreDocRef && cloudOnline && !isApplyingRemote) {
+        try {
+          firestoreDocRef.set(appState, { merge: true }).catch(() => {});
+        } catch (_) {}
+      }
     }
-    async function encryptId(code, id) {
+
+    /* ------------------ ISOLATED FIREBASE INIT ------------------ */
+    function initFirebaseAsync() {
+      try {
+        if (typeof firebase === "undefined" || !firebase.initializeApp || !firebase.firestore) {
+          updateCloudStatus(false);
+          return;
+        }
+        const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(DEFAULT_FIREBASE_CONFIG);
+        const db = app.firestore();
+        firestoreDocRef = db.doc(FIRESTORE_DOC_PATH);
+
+        firestoreDocRef.onSnapshot(
+          (snap) => {
+            updateCloudStatus(true);
+            if (snap.exists) {
+              const remote = snap.data();
+              if (remote && remote.members && Array.isArray(remote.activeIds)) {
+                isApplyingRemote = true;
+                try {
+                  appState = normalizeState(remote);
+                  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (_) {}
+                  refreshAllViews();
+                } finally {
+                  isApplyingRemote = false;
+                }
+              }
+            } else {
+              firestoreDocRef.set(appState).catch(() => {});
+            }
+          },
+          () => {
+            updateCloudStatus(false);
+          }
+        );
+      } catch (_) {
+        updateCloudStatus(false);
+      }
+    }
+
+    function updateCloudStatus(isOnline) {
+      cloudOnline = isOnline;
+      const text = t(isOnline ? "cloudOnline" : "cloudOffline");
+      const clsOnline = "px-3 py-1 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-800";
+      const clsOffline = "px-3 py-1 rounded-full text-[11px] font-black bg-amber-100 text-amber-800";
+
+      const badge = document.getElementById("cloud-status-badge");
+      if (badge) {
+        badge.textContent = text;
+        badge.className = isOnline ? clsOnline : clsOffline;
+      }
+      const headerBadge = document.getElementById("header-cloud-badge");
+      if (headerBadge) {
+        headerBadge.textContent = text;
+        headerBadge.className = isOnline ? clsOnline : clsOffline;
+      }
+    }
+
+    /* ------------------ HELPERS ------------------ */
+    function t(key, vars = {}) {
+      const dict = I18N[currentLang] || I18N.ru;
+      let str = dict[key] || I18N.en[key] || key;
+      const allVars = Object.assign({ b: appState ? appState.budget : 10 }, vars);
+      Object.keys(allVars).forEach((k) => {
+        str = str.replaceAll(`{${k}}`, allVars[k]);
+      });
+      return str;
+    }
+
+    function getMemberName(id) {
+      const m = appState && appState.members && appState.members[id];
+      if (m && m.customName && m.customName.trim()) return m.customName.trim();
+      const entry = ROSTER_LABELS[id];
+      if (!entry) return id;
+      return entry[currentLang] || entry.ru || entry.en;
+    }
+
+    function getSortedActiveIds() {
+      const ids = appState && Array.isArray(appState.activeIds) ? [...appState.activeIds] : [];
+      const locale = currentLang === "ru" ? "ru" : currentLang === "es" ? "es" : "en";
+      return ids.sort((a, b) => getMemberName(a).localeCompare(getMemberName(b), locale, { sensitivity: "base" }));
+    }
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg, type = "success") {
+      const c = document.getElementById("toast-container");
+      if (!c) return;
+      const el = document.createElement("div");
+      const cls = type === "error"
+        ? "bg-blush text-plum border-2 border-blush-deep/50"
+        : "bg-plum text-white border-2 border-lavender";
+      el.className = `${cls} rounded-2xl px-4 py-3 text-sm font-extrabold shadow-lg pointer-events-auto transition-all`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(8px)";
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function normalizeCode(raw) {
+      return String(raw || "").trim().toUpperCase();
+    }
+
+    function bytesToB64(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function deriveAesKey(code, saltBytes) {
+      const enc = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(normalizeCode(code)),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: saltBytes, iterations: 100000, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptPayload(code, obj) {
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const key = await deriveKey(code, salt);
-      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(id));
-      const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
-      return { salt: b64(salt), iv: b64(iv), ct: b64(ct) };
-    }
-    async function decryptId(code, p) {
-      const u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-      const key = await deriveKey(code, u8(p.salt));
-      const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: u8(p.iv) }, key, u8(p.ct));
-      return new TextDecoder().decode(pt);
+      const key = await deriveAesKey(code, salt);
+      const encoded = new TextEncoder().encode(JSON.stringify(obj));
+      const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded);
+      return {
+        s: bytesToB64(salt),
+        iv: bytesToB64(iv),
+        ct: bytesToB64(new Uint8Array(cipher))
+      };
     }
 
-    function render() {
-      const t = I18N[state.lang] || I18N.ru;
-      document.getElementById("langSelect").value = state.lang;
-      document.getElementById("appTitle").textContent = t.title;
-      document.getElementById("appSubtitle").textContent = t.sub.replace("{b}", state.budget);
-      document.getElementById("budgetBadge").textContent = `${state.budget} €`;
-      document.getElementById("whoHeading").textContent = t.who;
-      document.getElementById("boardHeading").textContent = t.board;
-      document.getElementById("likesLabel").textContent = t.likes;
-      document.getElementById("dislikesLabel").textContent = t.dislikes;
-      document.getElementById("savePrefsBtn").textContent = t.save;
-      document.getElementById("revealBtn").textContent = t.reveal;
-      document.getElementById("themeBtn").textContent = document.documentElement.classList.contains("dark") ? "День" : "Ночь";
+    async function decryptPayload(code, payload) {
+      const salt = b64ToBytes(payload.s);
+      const iv = b64ToBytes(payload.iv);
+      const ct = b64ToBytes(payload.ct);
+      const key = await deriveAesKey(code, salt);
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
 
-      const roster = document.getElementById("rosterGrid");
-      roster.innerHTML = "";
-      for (const m of activeMembers()) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = nameOf(m.id);
-        if (m.id === currentUser) b.className = "primary";
-        b.addEventListener("click", () => {
-          currentUser = m.id;
-          localStorage.setItem("ss_current_user", m.id);
-          document.getElementById("revealBox").hidden = true;
-          render();
-        });
-        roster.appendChild(b);
+    function initSnow() {
+      const layer = document.getElementById("snow-layer");
+      if (!layer) return;
+      layer.innerHTML = "";
+      const glyphs = ["❄", "❅", "✦", "•"];
+      for (let i = 0; i < 24; i++) {
+        const el = document.createElement("span");
+        el.className = "snowflake";
+        el.textContent = glyphs[i % glyphs.length];
+        el.style.left = `${(i * 4.3 + Math.random() * 3) % 100}%`;
+        el.style.fontSize = `${10 + Math.random() * 14}px`;
+        el.style.animationDuration = `${10 + Math.random() * 12}s`;
+        el.style.animationDelay = `${-Math.random() * 15}s`;
+        layer.appendChild(el);
+      }
+    }
+
+    function launchConfetti() {
+      const colors = ["#FDE2EC", "#E88BB0", "#E1F7EC", "#6EC69E", "#EFE9FE", "#9C84E8", "#FFEBD8", "#F0A46C"];
+      for (let i = 0; i < 42; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDuration = `${1.8 + Math.random() * 1.6}s`;
+        piece.style.animationDelay = `${Math.random() * 0.3}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3800);
+      }
+    }
+
+    function copyText(text, successMsg) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast(successMsg || t("copiedToast"));
+      } catch (_) {
+        showToast("Copy failed", "error");
+      }
+    }
+
+    function genCode(usedSet) {
+      const available = CODE_ALPHABET.split("").filter((ch) => !usedSet.has(ch));
+      const pool = available.length ? available : CODE_ALPHABET.split("");
+      const ch = pool[Math.floor(Math.random() * pool.length)];
+      usedSet.add(ch);
+      return ch;
+    }
+
+    function isExcludedPair(giver, receiver, exclusions) {
+      if (!Array.isArray(exclusions)) return false;
+      return exclusions.some((ex) => (ex.a === giver && ex.b === receiver) || (ex.a === receiver && ex.b === giver));
+    }
+
+    function shuffleInPlace(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // Only the chosen pairs whose two people are still in the roster count.
+    function getActiveFixedPairs(ids) {
+      return fixedPairs.filter((p) => ids.includes(p.giver) && ids.includes(p.receiver));
+    }
+
+    /*
+     * Builds the draw: chosen pairs are taken as they are, everyone else is matched at
+     * random. Nobody gets themselves and no exclusion is ever broken. Returns null when
+     * the conditions cannot all be met (it never falls back to breaking a rule).
+     */
+    function generateDraw(ids, exclusions = [], fixed = []) {
+      if (!Array.isArray(ids) || ids.length < 2) return null;
+      const allowed = (giver, receiver) => giver !== receiver && !isExcludedPair(giver, receiver, exclusions);
+
+      const receiverOf = {};
+      const takenReceivers = new Set();
+      for (const p of fixed) {
+        if (!allowed(p.giver, p.receiver) || receiverOf[p.giver] || takenReceivers.has(p.receiver)) return null;
+        receiverOf[p.giver] = p.receiver;
+        takenReceivers.add(p.receiver);
       }
 
-      const me = document.getElementById("stepMe");
-      if (currentUser && state.members.some(m => m.id === currentUser && m.active !== false)) {
-        me.hidden = false;
-        document.getElementById("meName").textContent = nameOf(currentUser);
-        const p = state.prefs[currentUser] || {};
-        document.getElementById("likesInput").value = p.likes || "";
-        document.getElementById("dislikesInput").value = p.dislikes || "";
+      const freeGivers = ids.filter((id) => !receiverOf[id]);
+      const freeReceivers = ids.filter((id) => !takenReceivers.has(id));
+      const toPairs = (assignment) => ids.map((giver) => ({ giver, receiver: receiverOf[giver] || assignment[giver] }));
+
+      // 1) Plain shuffles first: every valid draw is equally likely.
+      for (let attempt = 0; attempt < 400; attempt++) {
+        const shuffled = shuffleInPlace([...freeReceivers]);
+        if (freeGivers.every((giver, i) => allowed(giver, shuffled[i]))) {
+          const assignment = {};
+          freeGivers.forEach((giver, i) => { assignment[giver] = shuffled[i]; });
+          return toPairs(assignment);
+        }
+      }
+
+      // 2) Tight conditions: exhaustive randomised search, which also proves "impossible".
+      const order = [...freeGivers].sort((a, b) =>
+        freeReceivers.filter((r) => allowed(a, r)).length - freeReceivers.filter((r) => allowed(b, r)).length);
+      const assignment = {};
+      const used = new Set();
+      const place = (idx) => {
+        if (idx === order.length) return true;
+        const giver = order[idx];
+        for (const receiver of shuffleInPlace(freeReceivers.filter((r) => !used.has(r) && allowed(giver, r)))) {
+          assignment[giver] = receiver;
+          used.add(receiver);
+          if (place(idx + 1)) return true;
+          used.delete(receiver);
+        }
+        return false;
+      };
+      return place(0) ? toPairs(assignment) : null;
+    }
+
+    /* ------------------ WEB AUDIO API 5-SONG MUSIC BOX MEDLEY WITH SMOOTH CROSSFADE ------------------ */
+    let audioCtx = null;
+    let masterGain = null;
+    let musicTimer = null;
+    let musicPlaying = false;
+    let isTransitioning = false;
+    let currentSongIdx = 0;
+    let noteIndex = 0;
+
+    const SONGS = [
+      {
+        name: "1/5 Jingle Bells",
+        notes: [
+          [659.25, 0.24, 130.81, 329.63], [659.25, 0.24], [659.25, 0.48, 130.81, 392.00],
+          [659.25, 0.24, 130.81, 329.63], [659.25, 0.24], [659.25, 0.48, 130.81, 392.00],
+          [659.25, 0.24, 130.81, 329.63], [783.99, 0.24], [523.25, 0.34, 130.81, 261.63], [587.33, 0.18], [659.25, 0.68, 130.81, 329.63],
+          [698.46, 0.24, 174.61, 349.23], [698.46, 0.24], [698.46, 0.32, 174.61, 440.00], [698.46, 0.18],
+          [698.46, 0.24, 130.81, 329.63], [659.25, 0.24], [659.25, 0.24, 130.81, 392.00], [659.25, 0.18],
+          [659.25, 0.24, 146.83, 293.66], [587.33, 0.24], [587.33, 0.24, 196.00, 392.00], [659.25, 0.24], [587.33, 0.48, 196.00, 293.66], [783.99, 0.56, 196.00, 392.00],
+          [659.25, 0.24, 130.81, 329.63], [659.25, 0.24], [659.25, 0.48, 130.81, 392.00],
+          [659.25, 0.24, 130.81, 329.63], [659.25, 0.24], [659.25, 0.48, 130.81, 392.00],
+          [659.25, 0.24, 130.81, 329.63], [783.99, 0.24], [523.25, 0.34, 130.81, 261.63], [587.33, 0.18], [659.25, 0.68, 130.81, 329.63],
+          [698.46, 0.24, 174.61, 349.23], [698.46, 0.24], [698.46, 0.32, 174.61, 440.00], [698.46, 0.18],
+          [698.46, 0.24, 130.81, 329.63], [659.25, 0.24], [659.25, 0.24, 130.81, 392.00], [659.25, 0.18],
+          [783.99, 0.24, 196.00, 392.00], [783.99, 0.24], [698.46, 0.24, 196.00, 293.66], [587.33, 0.24], [523.25, 0.85, 130.81, 329.63]
+        ]
+      },
+      {
+        name: "2/5 We Wish You",
+        notes: [
+          [523.25, 0.28, 174.61, 261.63], [698.46, 0.28, 174.61, 349.23], [698.46, 0.18], [783.99, 0.18], [698.46, 0.18], [659.25, 0.18],
+          [587.33, 0.28, 146.83, 293.66], [587.33, 0.28], [587.33, 0.28, 196.00, 293.66],
+          [783.99, 0.28, 196.00, 392.00], [783.99, 0.18], [880.00, 0.18], [783.99, 0.18], [698.46, 0.18],
+          [659.25, 0.28, 130.81, 329.63], [523.25, 0.28], [523.25, 0.28, 130.81, 261.63],
+          [880.00, 0.28, 174.61, 349.23], [880.00, 0.18], [932.33, 0.18], [880.00, 0.18], [783.99, 0.18],
+          [698.46, 0.28, 146.83, 293.66], [587.33, 0.28], [523.25, 0.18, 130.81, 261.63], [523.25, 0.18],
+          [587.33, 0.28, 196.00, 293.66], [783.99, 0.28, 196.00, 392.00], [659.25, 0.28, 130.81, 329.63], [698.46, 0.72, 174.61, 349.23],
+          [523.25, 0.28, 174.61, 261.63], [698.46, 0.28, 174.61, 349.23], [698.46, 0.28], [698.46, 0.28], [659.25, 0.54, 130.81, 329.63],
+          [659.25, 0.28, 130.81, 261.63], [698.46, 0.28, 146.83, 293.66], [659.25, 0.28], [587.33, 0.28], [523.25, 0.56, 130.81, 261.63],
+          [783.99, 0.28, 196.00, 392.00], [880.00, 0.28, 174.61, 349.23], [783.99, 0.28], [698.46, 0.28], [1046.50, 0.28, 174.61, 440.00], [523.25, 0.28],
+          [523.25, 0.18], [523.25, 0.18], [587.33, 0.28, 196.00, 293.66], [783.99, 0.28], [659.25, 0.28], [698.46, 0.85, 174.61, 349.23]
+        ]
+      },
+      {
+        name: "3/5 Silent Night",
+        notes: [
+          [783.99, 0.50, 196.00, 392.00], [880.00, 0.20], [783.99, 0.36], [659.25, 0.90, 130.81, 329.63],
+          [783.99, 0.50, 196.00, 392.00], [880.00, 0.20], [783.99, 0.36], [659.25, 0.90, 130.81, 329.63],
+          [1174.66, 0.65, 196.00, 493.88], [1174.66, 0.35], [987.77, 0.92, 196.00, 392.00],
+          [1046.50, 0.65, 130.81, 329.63], [1046.50, 0.35], [783.99, 0.92, 130.81, 392.00],
+          [880.00, 0.60, 174.61, 349.23], [880.00, 0.35], [1046.50, 0.50, 174.61, 440.00], [987.77, 0.20], [880.00, 0.36],
+          [783.99, 0.50, 130.81, 329.63], [880.00, 0.20], [783.99, 0.36], [659.25, 0.90, 130.81, 392.00],
+          [1174.66, 0.60, 196.00, 493.88], [1174.66, 0.35], [1396.91, 0.50, 196.00, 440.00], [1174.66, 0.20], [987.77, 0.36],
+          [1046.50, 0.95, 130.81, 329.63], [1318.51, 0.95, 130.81, 392.00],
+          [1046.50, 0.50, 130.81, 329.63], [783.99, 0.24], [659.25, 0.36], [783.99, 0.50, 196.00, 392.00], [698.46, 0.24], [587.33, 0.36], [523.25, 1.15, 130.81, 329.63]
+        ]
+      },
+      {
+        name: "4/5 Deck the Halls",
+        notes: [
+          [783.99, 0.36, 130.81, 329.63], [698.46, 0.18], [659.25, 0.26, 130.81, 392.00], [587.33, 0.26],
+          [523.25, 0.26, 130.81, 261.63], [587.33, 0.26], [659.25, 0.26, 130.81, 329.63], [523.25, 0.26],
+          [587.33, 0.18, 196.00, 293.66], [659.25, 0.18], [698.46, 0.18], [587.33, 0.18],
+          [659.25, 0.36, 130.81, 329.63], [587.33, 0.18], [523.25, 0.26, 196.00, 293.66], [493.88, 0.26], [523.25, 0.62, 130.81, 329.63],
+          [783.99, 0.36, 130.81, 329.63], [698.46, 0.18], [659.25, 0.26, 130.81, 392.00], [587.33, 0.26],
+          [523.25, 0.26, 130.81, 261.63], [587.33, 0.26], [659.25, 0.26, 130.81, 329.63], [523.25, 0.26],
+          [587.33, 0.18, 196.00, 293.66], [659.25, 0.18], [698.46, 0.18], [587.33, 0.18],
+          [659.25, 0.36, 130.81, 329.63], [587.33, 0.18], [523.25, 0.26, 196.00, 293.66], [493.88, 0.26], [523.25, 0.62, 130.81, 329.63],
+          [587.33, 0.36, 196.00, 293.66], [659.25, 0.18], [698.46, 0.26, 196.00, 392.00], [587.33, 0.26],
+          [659.25, 0.36, 130.81, 329.63], [698.46, 0.18], [783.99, 0.26, 130.81, 392.00], [587.33, 0.26],
+          [659.25, 0.18, 146.83, 293.66], [740.00, 0.18], [783.99, 0.26, 196.00, 392.00], [880.00, 0.18], [987.77, 0.18], [1046.50, 0.26, 130.81, 329.63], [987.77, 0.26], [880.00, 0.26], [783.99, 0.56, 196.00, 392.00]
+        ]
+      },
+      {
+        name: "5/5 O Christmas Tree",
+        notes: [
+          [523.25, 0.28, 174.61, 261.63], [698.46, 0.26, 174.61, 349.23], [698.46, 0.16], [698.46, 0.42],
+          [783.99, 0.28, 174.61, 349.23], [880.00, 0.26], [880.00, 0.16], [880.00, 0.44, 174.61, 440.00],
+          [880.00, 0.22], [783.99, 0.22], [880.00, 0.28, 146.83, 293.66], [932.33, 0.34, 196.00, 349.23],
+          [659.25, 0.34, 130.81, 329.63], [783.99, 0.34, 130.81, 392.00], [698.46, 0.72, 174.61, 349.23],
+          [523.25, 0.28, 174.61, 261.63], [698.46, 0.26, 174.61, 349.23], [698.46, 0.16], [698.46, 0.42],
+          [783.99, 0.28, 174.61, 349.23], [880.00, 0.26], [880.00, 0.16], [880.00, 0.44, 174.61, 440.00],
+          [880.00, 0.22], [783.99, 0.22], [880.00, 0.28, 146.83, 293.66], [932.33, 0.34, 196.00, 349.23],
+          [659.25, 0.34, 130.81, 329.63], [783.99, 0.34, 130.81, 392.00], [698.46, 0.85, 174.61, 349.23],
+          [1046.50, 0.24, 130.81, 329.63], [1046.50, 0.24], [880.00, 0.24], [1174.66, 0.62, 146.83, 349.23],
+          [1046.50, 0.24, 130.81, 329.63], [1046.50, 0.24], [932.33, 0.24], [932.33, 0.62, 196.00, 349.23],
+          [932.33, 0.24, 196.00, 293.66], [932.33, 0.24], [783.99, 0.24], [1046.50, 0.62, 130.81, 329.63],
+          [932.33, 0.24, 174.61, 349.23], [932.33, 0.24], [880.00, 0.24], [880.00, 0.72, 174.61, 440.00]
+        ]
+      }
+    ];
+
+    function ensureAudioContext() {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return false;
+      if (!audioCtx) {
+        audioCtx = new AudioCtor();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+        masterGain.connect(audioCtx.destination);
+      }
+      return true;
+    }
+
+    function updateMusicLabel() {
+      const lbl = document.getElementById("music-label");
+      const btn = document.getElementById("music-toggle-btn");
+      if (!lbl) return;
+      lbl.textContent = musicPlaying ? SONGS[currentSongIdx].name : t("musicOff");
+      if (btn) {
+        btn.setAttribute("aria-pressed", String(musicPlaying));
+        btn.classList.toggle("bg-white", musicPlaying);
+      }
+    }
+
+    function playTone(freq, dur, type, peakGain, startTime) {
+      if (!audioCtx || !masterGain || !freq) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(startTime);
+      osc.stop(startTime + dur + 0.05);
+    }
+
+    function crossfadeToNextSong() {
+      if (!musicPlaying || !audioCtx || !masterGain || isTransitioning) return;
+      isTransitioning = true;
+      clearTimeout(musicTimer);
+
+      const now = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setValueAtTime(Math.max(0.001, masterGain.gain.value), now);
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+
+      musicTimer = setTimeout(() => {
+        if (!musicPlaying) { isTransitioning = false; return; }
+        currentSongIdx = (currentSongIdx + 1) % SONGS.length;
+        noteIndex = 0;
+        updateMusicLabel();
+
+        const fadeInNow = audioCtx.currentTime;
+        masterGain.gain.cancelScheduledValues(fadeInNow);
+        masterGain.gain.setValueAtTime(0.0001, fadeInNow);
+        masterGain.gain.exponentialRampToValueAtTime(1.0, fadeInNow + 0.45);
+        isTransitioning = false;
+        playNextNote();
+      }, 850);
+    }
+
+    function playNextNote() {
+      if (!musicPlaying || !audioCtx || isTransitioning) return;
+      const song = SONGS[currentSongIdx];
+
+      if (noteIndex >= song.notes.length) {
+        crossfadeToNextSong();
+        return;
+      }
+
+      const [freq, dur, bassFreq, chordFreq] = song.notes[noteIndex];
+      noteIndex += 1;
+      const now = audioCtx.currentTime;
+
+      playTone(freq, dur * 1.15, "triangle", 0.065, now);
+      playTone(freq * 2, dur * 0.55, "sine", 0.015, now + 0.01);
+      if (bassFreq) playTone(bassFreq, dur * 1.9, "sine", 0.045, now);
+      if (chordFreq) playTone(chordFreq, dur * 1.6, "sine", 0.028, now);
+
+      musicTimer = setTimeout(playNextNote, dur * 1000);
+    }
+
+    async function toggleMusic() {
+      if (!musicPlaying) {
+        if (!ensureAudioContext()) { showToast("Audio not supported", "error"); return; }
+        try {
+          if (audioCtx.state === "suspended") await audioCtx.resume();
+          const now = audioCtx.currentTime;
+          masterGain.gain.cancelScheduledValues(now);
+          masterGain.gain.setValueAtTime(0.0001, now);
+          masterGain.gain.exponentialRampToValueAtTime(1.0, now + 0.35);
+          musicPlaying = true;
+          isTransitioning = false;
+          noteIndex = 0;
+          updateMusicLabel();
+          playNextNote();
+        } catch (_) {
+          showToast("Could not start audio", "error");
+        }
       } else {
-        me.hidden = true;
+        musicPlaying = false;
+        isTransitioning = false;
+        clearTimeout(musicTimer);
+        updateMusicLabel();
       }
-
-      const board = document.getElementById("boardGrid");
-      board.innerHTML = "";
-      for (const m of activeMembers()) {
-        const p = state.prefs[m.id] || {};
-        const card = document.createElement("div");
-        card.className = "pref-card";
-        card.id = `card-${m.id}`;
-        card.innerHTML = `<strong>${nameOf(m.id)}</strong><div class="muted" style="margin-top:4px;">${p.likes || "—"}</div>${p.dislikes ? `<div class="muted" style="font-size:13px;margin-top:4px;">${t.dislikes}: ${p.dislikes}</div>` : ""}`;
-        board.appendChild(card);
-      }
-
-      document.getElementById("adminSection").hidden = !adminOpen;
-      if (adminOpen) renderAdmin();
     }
 
-    function renderAdmin() {
-      document.getElementById("budgetInput").value = state.budget;
-      const box = document.getElementById("adminMembers");
-      box.innerHTML = "";
-      for (const m of state.members) {
-        const row = document.createElement("div");
-        row.className = "pref-card between";
-        row.style.padding = "8px 12px";
-        const span = document.createElement("span");
-        span.textContent = nameOf(m.id);
+    async function nextSong() {
+      if (!ensureAudioContext()) return;
+      if (!musicPlaying) {
+        currentSongIdx = (currentSongIdx + 1) % SONGS.length;
+        await toggleMusic();
+      } else {
+        crossfadeToNextSong();
+      }
+    }
+
+    /* ------------------ THEME (COZY DARK MODE) ------------------ */
+    function applyTheme(theme, persist = true) {
+      currentTheme = theme === "dark" ? "dark" : "light";
+      document.documentElement.classList.toggle("dark", currentTheme === "dark");
+      // Only an explicit click is remembered; otherwise the page keeps following the device.
+      if (persist) { try { localStorage.setItem(THEME_KEY, currentTheme); } catch (_) {} }
+      const icon = document.getElementById("theme-icon");
+      const btn = document.getElementById("theme-toggle-btn");
+      if (icon) icon.textContent = currentTheme === "dark" ? "☀️" : "🌙";
+      if (btn) btn.setAttribute("aria-pressed", String(currentTheme === "dark"));
+    }
+
+    function toggleTheme() {
+      applyTheme(currentTheme === "dark" ? "light" : "dark");
+    }
+
+    /* ------------------ ZOOM CONTROLS ------------------ */
+    function applyZoom(pct) {
+      const clamped = Math.max(85, Math.min(160, Number(pct) || 100));
+      currentZoom = clamped;
+      document.documentElement.style.fontSize = `${clamped}%`;
+      try { localStorage.setItem(ZOOM_KEY, String(clamped)); } catch (_) {}
+      document.querySelectorAll(".zoom-preset").forEach((b) => {
+        const active = Number(b.dataset.zoom) === clamped;
+        b.className = active
+          ? "zoom-preset px-2.5 py-1 rounded-xl bg-plum text-white text-xs font-black border border-plum cursor-pointer min-h-[34px]"
+          : "zoom-preset px-2.5 py-1 rounded-xl bg-white text-plum text-xs font-black border border-plum/10 cursor-pointer min-h-[34px]";
+      });
+    }
+
+    /* ------------------ LANGUAGE & UI REFRESH ------------------ */
+    function applyLanguage(lang) {
+      currentLang = I18N[lang] ? lang : "ru";
+      document.documentElement.lang = currentLang;
+      document.title = t("appTitle");
+      try { localStorage.setItem(LANG_KEY, currentLang); } catch (_) {}
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+        el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder));
+      });
+      document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
+        const active = btn.dataset.langBtn === currentLang;
+        btn.className = active
+          ? "lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black bg-white text-plum shadow-sm transition cursor-pointer"
+          : "lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black text-plum-soft hover:text-plum transition cursor-pointer";
+      });
+
+      refreshAllViews();
+    }
+
+    function refreshAllViews() {
+      document.getElementById("header-budget-text").textContent = t("budgetSubtitle");
+      document.getElementById("welcome-subtitle-text").textContent = t("welcomeSubtitle");
+      document.getElementById("onboarding-nudge-text").textContent = t("nudgeBannerText");
+      document.getElementById("main-nudge-text").textContent = t("nudgeBannerText");
+      document.getElementById("step1-label-text").textContent = t("step1Label");
+      document.getElementById("main-budget-badge").textContent = "🎄 " + t("budgetBadge");
+      document.getElementById("board-budget-badge").textContent = t("budgetBadge");
+      document.getElementById("board-subtitle-text").textContent = t("boardSubtitle");
+      document.getElementById("reveal-likes-label").textContent = t("likesLabel");
+
+      setOnboardingStep(onboardingStep);
+      updateMusicLabel();
+      updateCloudStatus(cloudOnline);
+      renderWelcomeGrid();
+      renderMainScreen();
+      renderBoard();
+      renderSettingsUnlocked();
+    }
+
+    /* ------------------ VIEW NAVIGATION ------------------ */
+    const VIEWS = ["view-welcome", "view-onboarding", "view-main", "view-lookup", "view-board"];
+    function showView(viewId) {
+      VIEWS.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("hidden", id !== viewId);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* ------------------ RENDER: WELCOME ------------------ */
+    function renderWelcomeGrid() {
+      const grid = document.getElementById("welcome-members-grid");
+      if (!grid) return;
+      grid.innerHTML = "";
+      const cardPalette = ["from-blush/85 to-white", "from-mint/85 to-white", "from-lavender/85 to-white", "from-peach/85 to-white"];
+      const avatars = ["🧸", "🦊", "🐧", "🐰", "🦌", "⛄", "🐱", "🦉"];
+
+      getSortedActiveIds().forEach((id, idx) => {
+        const m = appState.members[id] || { id, completed: false };
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.textContent = m.active === false ? "Вкл" : "✕";
-        btn.addEventListener("click", () => {
-          m.active = m.active === false;
-          saveState();
-          render();
-        });
-        row.append(span, btn);
-        box.appendChild(row);
-      }
+        btn.className = `btn-pill p-5 rounded-3xl bg-gradient-to-br ${cardPalette[idx % cardPalette.length]} border-2 border-white shadow-sm flex items-center justify-between gap-3 text-left cursor-pointer min-h-[88px]`;
+        btn.innerHTML = `
+          <div class="flex items-center gap-3.5">
+            <span class="w-12 h-12 rounded-2xl bg-white/90 flex items-center justify-center text-2xl shadow-sm shrink-0">${avatars[idx % avatars.length]}</span>
+            <div>
+              <div class="font-display font-bold text-lg text-plum leading-snug">${escapeHtml(getMemberName(id))}</div>
+              <div class="text-xs font-extrabold ${m.completed ? "text-emerald-700" : "text-amber-700"} flex items-center gap-1 mt-0.5">
+                <span>${m.completed ? "✅" : "⏳"}</span>
+                <span>${escapeHtml(t(m.completed ? "statusDone" : "statusWaiting"))}</span>
+              </div>
+            </div>
+          </div>
+          <span class="text-xl text-plum-soft">→</span>
+        `;
+        btn.addEventListener("click", () => selectMember(id));
+        grid.appendChild(btn);
+      });
+    }
 
-      const active = activeMembers();
-      const pe = document.getElementById("pairEditor");
-      pe.innerHTML = "";
-      for (const g of active) {
-        const row = document.createElement("div");
-        row.className = "pair-row";
-        const sel = document.createElement("select");
-        for (const r of active) {
-          if (r.id === g.id) continue;
-          const opt = document.createElement("option");
-          opt.value = r.id;
-          opt.textContent = nameOf(r.id);
-          if (state.draftPairs[g.id] === r.id) opt.selected = true;
-          sel.appendChild(opt);
-        }
-        sel.addEventListener("change", () => { state.draftPairs[g.id] = sel.value; saveState(); });
-        const lbl = document.createElement("strong");
-        lbl.textContent = nameOf(g.id);
-        const arr = document.createElement("span");
-        arr.textContent = "→";
-        row.append(lbl, arr, sel);
-        pe.appendChild(row);
+    function selectMember(id) {
+      currentUserId = id;
+      const m = appState.members[id];
+      if (!m || (!m.completed && !m.skipped)) {
+        openOnboarding(1);
+      } else {
+        renderMainScreen();
+        showView("view-main");
       }
     }
 
-    // Controls
-    let zoom = Number(localStorage.getItem("ss_zoom") || "1");
-    const applyZoom = () => {
-      document.documentElement.style.setProperty("--zoom", String(zoom));
-      document.getElementById("zoomResetBtn").textContent = `${Math.round(zoom * 100)}%`;
-      localStorage.setItem("ss_zoom", String(zoom));
-    };
-    applyZoom();
-    document.getElementById("zoomOutBtn").addEventListener("click", () => { zoom = Math.max(0.85, +(zoom - 0.1).toFixed(2)); applyZoom(); });
-    document.getElementById("zoomResetBtn").addEventListener("click", () => { zoom = 1; applyZoom(); });
-    document.getElementById("zoomInBtn").addEventListener("click", () => { zoom = Math.min(1.45, +(zoom + 0.1).toFixed(2)); applyZoom(); });
+    /* ------------------ RENDER: ONBOARDING ------------------ */
+    function openOnboarding(step = 1) {
+      const m = appState.members[currentUserId];
+      if (!m) return;
+      document.getElementById("input-likes").value = m.likes || "";
+      document.getElementById("input-dislikes").value = m.dislikes || "";
+      document.getElementById("input-allergies").value = m.allergies || "";
 
-    if (localStorage.getItem("ss_theme") === "dark") document.documentElement.classList.add("dark");
-    document.getElementById("themeBtn").addEventListener("click", () => {
-      document.documentElement.classList.toggle("dark");
-      localStorage.setItem("ss_theme", document.documentElement.classList.contains("dark") ? "dark" : "light");
-      render();
-    });
-    document.getElementById("musicBtn").addEventListener("click", toggleMusic);
-    document.getElementById("nextSongBtn").addEventListener("click", nextSong);
-    document.getElementById("helpBtn").addEventListener("click", () => helpDialog.showModal());
-    document.getElementById("langSelect").addEventListener("change", e => { state.lang = e.target.value; saveState(); render(); });
-    document.getElementById("goBoardBtn").addEventListener("click", () => document.getElementById("boardSection").scrollIntoView({ behavior: "smooth" }));
-    document.getElementById("switchUserBtn").addEventListener("click", () => { currentUser = null; localStorage.removeItem("ss_current_user"); render(); });
+      const banner = document.getElementById("onboarding-nudge-banner");
+      banner.classList.toggle("hidden", !(m.nudged && !m.completed));
 
-    document.getElementById("savePrefsBtn").addEventListener("click", () => {
-      if (!currentUser) return;
-      state.prefs[currentUser] = {
-        likes: document.getElementById("likesInput").value.trim(),
-        dislikes: document.getElementById("dislikesInput").value.trim()
-      };
-      saveState();
-      const s = document.getElementById("saveStatus");
-      s.textContent = (I18N[state.lang] || I18N.ru).saved;
-      setTimeout(() => { s.textContent = ""; }, 2000);
-      render();
-    });
+      setOnboardingStep(step);
+      showView("view-onboarding");
+    }
 
-    document.getElementById("revealBtn").addEventListener("click", async () => {
-      const code = document.getElementById("codeInput").value.trim();
-      const box = document.getElementById("revealBox");
-      const entry = state.encryptedDraws?.[currentUser];
-      if (!currentUser || !code || !entry) { box.hidden = false; box.textContent = "Код не найден."; return; }
-      try {
-        const target = await decryptId(code, entry);
-        box.hidden = false;
-        box.innerHTML = `<strong>${nameOf(target)}</strong>`;
-        const card = document.getElementById(`card-${target}`);
-        if (card) {
-          card.scrollIntoView({ behavior: "smooth", block: "center" });
-          card.classList.add("highlight");
-          setTimeout(() => card.classList.remove("highlight"), 2200);
-        }
-      } catch (_) {
-        box.hidden = false;
-        box.textContent = "Неверный код.";
-      }
-    });
+    function setOnboardingStep(step) {
+      const s1 = document.getElementById("onboarding-step-1");
+      const s2 = document.getElementById("onboarding-step-2");
+      const badge = document.getElementById("onboarding-step-badge");
+      const title = document.getElementById("onboarding-title");
+      const sub = document.getElementById("onboarding-subtitle");
+      onboardingStep = step === 2 ? 2 : 1;
 
-    document.getElementById("settingsBtn").addEventListener("click", () => {
-      if (prompt("PIN") === ADMIN_PIN) { adminOpen = true; render(); }
-    });
-    document.getElementById("lockAdminBtn").addEventListener("click", () => { adminOpen = false; render(); });
-    document.getElementById("addMemberBtn").addEventListener("click", () => {
-      const v = document.getElementById("newMemberInput").value.trim();
-      if (!v) return;
-      state.members.push({ id: "m_" + Date.now().toString(36), names: { ru: v, es: v, en: v }, active: true });
-      document.getElementById("newMemberInput").value = "";
-      saveState();
-      render();
-    });
-    document.getElementById("saveBudgetBtn").addEventListener("click", () => {
-      state.budget = Number(document.getElementById("budgetInput").value) || 10;
-      saveState();
-      render();
-    });
-    document.getElementById("autoFillBtn").addEventListener("click", () => { state.draftPairs = buildPairs(state.draftPairs); saveState(); renderAdmin(); });
-    document.getElementById("encryptBtn").addEventListener("click", async () => {
-      const pairs = buildPairs(state.draftPairs);
-      state.draftPairs = pairs;
-      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      const out = document.getElementById("codesOut");
-      out.innerHTML = "";
-      state.encryptedDraws = {};
-      for (const g of Object.keys(pairs)) {
-        const code = alphabet[Math.floor(Math.random() * alphabet.length)];
-        state.encryptedDraws[g] = await encryptId(code, pairs[g]);
-        const d = document.createElement("div");
-        d.textContent = `${nameOf(g)}: ${code}`;
-        out.appendChild(d);
-      }
-      saveState();
-    });
-    document.getElementById("resetDrawBtn").addEventListener("click", () => resetDialog.showModal());
-    document.getElementById("confirmResetBtn").addEventListener("click", () => {
-      state.draftPairs = {};
-      state.encryptedDraws = {};
-      saveState();
-      document.getElementById("codesOut").innerHTML = "";
-      resetDialog.close();
-      renderAdmin();
-    });
-
-    // Read-first Firestore sync
-    try {
-      const app = initializeApp(FIREBASE_CONFIG);
-      const db = getFirestore(app);
-      dbDocRef = doc(db, "secret_santa", "family_2026");
-      const snap = await getDoc(dbDocRef);
-      if (snap.exists()) {
-        state = normalizeState(snap.data());
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (step === 1) {
+        s1.classList.remove("hidden");
+        s2.classList.add("hidden");
+        badge.textContent = t("step1Badge");
+        title.textContent = t("step1Title");
+        sub.textContent = t("step1Sub");
       } else {
-        await setDoc(dbDocRef, state, { merge: true });
+        s1.classList.add("hidden");
+        s2.classList.remove("hidden");
+        badge.textContent = t("step2Badge");
+        title.textContent = t("step2Title");
+        sub.textContent = t("step2Sub");
       }
-      document.getElementById("syncStatus").textContent = "Firestore OK";
-      onSnapshot(dbDocRef, s => {
-        if (s.exists()) {
-          state = normalizeState(s.data());
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          render();
+    }
+
+    function saveCurrentPreferences() {
+      const m = appState.members[currentUserId];
+      if (!m) return;
+      m.likes = document.getElementById("input-likes").value.trim();
+      m.dislikes = document.getElementById("input-dislikes").value.trim();
+      m.allergies = document.getElementById("input-allergies").value.trim();
+      m.completed = Boolean(m.likes || m.dislikes || m.allergies);
+      m.skipped = !m.completed;
+      if (m.completed) m.nudged = false;
+      saveState();
+      showToast(t(m.completed ? "savedToast" : "skippedToast"));
+      refreshAllViews();
+      showView("view-main");
+    }
+
+    function skipCurrentOnboarding() {
+      const m = appState.members[currentUserId];
+      if (!m) return;
+      const typed = ["input-likes", "input-dislikes", "input-allergies"].some((id) => document.getElementById(id).value.trim());
+      if (typed) { saveCurrentPreferences(); return; }
+      m.skipped = true;
+      saveState();
+      showToast(t("skippedToast"));
+      renderMainScreen();
+      showView("view-main");
+    }
+
+    /* ------------------ RENDER: MAIN HUB ------------------ */
+    function renderMainScreen() {
+      if (!currentUserId || !appState.members[currentUserId]) return;
+      const m = appState.members[currentUserId];
+      document.getElementById("main-greeting").textContent = t("mainGreeting", { name: getMemberName(currentUserId) });
+      document.getElementById("main-nudge-banner").classList.toggle("hidden", !(m.nudged && !m.completed));
+    }
+
+    /* ------------------ RENDER: BOARD & NUDGE ------------------ */
+    function renderBoard(highlightId = null) {
+      const grid = document.getElementById("board-grid");
+      if (!grid) return;
+      grid.innerHTML = "";
+
+      getSortedActiveIds().forEach((id) => {
+        const m = appState.members[id] || { id, likes: "", dislikes: "", allergies: "", completed: false, nudged: false };
+        const card = document.createElement("article");
+        card.id = `board-card-${id}`;
+        card.className = "rounded-3xl bg-white/90 border-2 border-white p-5 shadow-sm flex flex-col justify-between gap-3 transition-all";
+
+        const nudgeArea = !m.completed
+          ? (m.nudged
+            ? `<span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-peach text-plum text-xs font-extrabold">🔔 ${escapeHtml(t("nudgedBadge"))}</span>`
+            : `<button type="button" data-nudge-id="${id}" class="btn-pill px-3.5 py-2 rounded-xl bg-peach hover:bg-blush text-plum text-xs font-black border border-white cursor-pointer">${escapeHtml(t("nudgeBtn"))}</button>`)
+          : `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-mint text-emerald-800 text-xs font-extrabold">✅ ${escapeHtml(t("statusDone"))}</span>`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="font-display font-bold text-xl text-plum">${escapeHtml(getMemberName(id))}</h3>
+              <span class="px-2.5 py-1 rounded-full bg-lavender text-plum text-[11px] font-black">${appState.budget} €</span>
+            </div>
+            <div class="space-y-2.5 text-sm">
+              <div>
+                <p class="text-[11px] font-black uppercase text-emerald-700">${escapeHtml(t("likesLabel"))}</p>
+                <p class="font-bold text-plum">${m.likes ? escapeHtml(m.likes) : `<span class="text-plum-soft italic">${escapeHtml(t("emptyText"))}</span>`}</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-black uppercase text-rose-600">${escapeHtml(t("dislikesLabel"))}</p>
+                <p class="font-bold text-plum">${m.dislikes ? escapeHtml(m.dislikes) : `<span class="text-plum-soft italic">${escapeHtml(t("emptyText"))}</span>`}</p>
+              </div>
+              ${m.allergies ? `
+                <div>
+                  <p class="text-[11px] font-black uppercase text-purple-700">${escapeHtml(t("allergiesShortLabel"))}</p>
+                  <p class="font-bold text-plum">${escapeHtml(m.allergies)}</p>
+                </div>` : ""}
+            </div>
+          </div>
+          <div class="pt-3 border-t border-plum/10 flex items-center justify-end">
+            ${nudgeArea}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll("[data-nudge-id]").forEach((btn) => {
+        btn.addEventListener("click", () => nudgeMember(btn.dataset.nudgeId));
+      });
+
+      if (highlightId) {
+        setTimeout(() => {
+          const target = document.getElementById(`board-card-${highlightId}`);
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            target.classList.add("highlight-pulse");
+            setTimeout(() => target.classList.remove("highlight-pulse"), 2400);
+          }
+        }, 120);
+      }
+    }
+
+    function nudgeMember(targetId) {
+      const m = appState.members[targetId];
+      if (!m) return;
+      m.nudged = true;
+      appState.nudges.unshift({
+        targetId,
+        byId: currentUserId || "liza",
+        at: new Date().toLocaleString()
+      });
+      saveState();
+      updateSettingsBadge();
+      renderBoard();
+      showToast(t("nudgeSentToast", { name: getMemberName(targetId) }));
+    }
+
+    function updateSettingsBadge() {
+      const badge = document.getElementById("settings-badge");
+      if (!badge) return;
+      const count = appState.nudges.length;
+      badge.textContent = String(count);
+      badge.classList.toggle("hidden", count === 0);
+    }
+
+    /* ------------------ CODE LOOKUP ------------------ */
+    async function handleCodeReveal() {
+      const input = document.getElementById("code-input");
+      const err = document.getElementById("lookup-error");
+      const resBox = document.getElementById("reveal-result");
+      const code = normalizeCode(input.value);
+
+      err.classList.add("hidden");
+      resBox.classList.add("hidden");
+
+      if (!code) {
+        err.textContent = t("codeEmptyErr");
+        err.classList.remove("hidden");
+        return;
+      }
+
+      if (!appState.encryptedDraws.length) {
+        err.textContent = t("noDrawErr");
+        err.classList.remove("hidden");
+        return;
+      }
+
+      // Trying the code against every pair takes a moment on a phone: block double taps.
+      const revealBtn = document.getElementById("reveal-btn");
+      if (revealBtn.disabled) return;
+      revealBtn.disabled = true;
+      revealBtn.classList.add("opacity-60");
+      let found = null;
+      try {
+        for (const payload of appState.encryptedDraws) {
+          try {
+            const data = await decryptPayload(code, payload);
+            if (data && data.receiver) { found = data; break; }
+          } catch (_) {}
+        }
+      } finally {
+        revealBtn.disabled = false;
+        revealBtn.classList.remove("opacity-60");
+      }
+
+      if (!found) {
+        err.textContent = t("codeInvalidErr");
+        err.classList.remove("hidden");
+        return;
+      }
+
+      // A mistyped character can be somebody else's valid code: never show their match.
+      if (currentUserId && found.giver && found.giver !== currentUserId) {
+        err.textContent = t("codeNotYoursErr", { name: getMemberName(currentUserId) });
+        err.classList.remove("hidden");
+        return;
+      }
+
+      lastRevealedId = found.receiver;
+      const target = appState.members[found.receiver] || { likes: "", dislikes: "", allergies: "" };
+      document.getElementById("reveal-name").textContent = getMemberName(found.receiver);
+      document.getElementById("reveal-likes").textContent = target.likes || t("emptyText");
+      document.getElementById("reveal-dislikes").textContent = target.dislikes || t("emptyText");
+
+      const algWrap = document.getElementById("reveal-allergies-wrap");
+      if (target.allergies) {
+        algWrap.classList.remove("hidden");
+        document.getElementById("reveal-allergies").textContent = target.allergies;
+      } else {
+        algWrap.classList.add("hidden");
+      }
+
+      resBox.classList.remove("hidden");
+      launchConfetti();
+      // The answer appears below the fold on phones: bring it into view.
+      const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      resBox.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    }
+
+    /* ------------------ ORGANIZER SETTINGS (PIN 1234) ------------------ */
+    function openSettingsModal() {
+      const modal = document.getElementById("settings-modal");
+      modal.classList.remove("hidden");
+      document.getElementById("pin-error").classList.add("hidden");
+      if (settingsUnlocked) {
+        document.getElementById("settings-pin-view").classList.add("hidden");
+        document.getElementById("settings-unlocked-view").classList.remove("hidden");
+        renderSettingsUnlocked();
+      } else {
+        document.getElementById("pin-input").value = "";
+        document.getElementById("settings-pin-view").classList.remove("hidden");
+        document.getElementById("settings-unlocked-view").classList.add("hidden");
+      }
+    }
+
+    function toggleGuest(guestId) {
+      const idx = appState.activeIds.indexOf(guestId);
+      if (idx >= 0) {
+        appState.activeIds.splice(idx, 1);
+        showToast(t("guestRemovedToast", { name: getMemberName(guestId) }));
+      } else {
+        appState.activeIds.push(guestId);
+        showToast(t("guestAddedToast", { name: getMemberName(guestId) }));
+      }
+      saveState();
+      refreshAllViews();
+    }
+
+    function removeMember(id) {
+      const displayName = getMemberName(id);
+      if (!window.confirm(t("confirmRemovePerson", { name: displayName }))) return;
+      fixedPairs = fixedPairs.filter((p) => p.giver !== id && p.receiver !== id);
+      appState.activeIds = appState.activeIds.filter((x) => x !== id);
+      if (Array.isArray(appState.exclusions)) {
+        appState.exclusions = appState.exclusions.filter((ex) => ex.a !== id && ex.b !== id);
+      }
+      if (!ROSTER_LABELS[id]) {
+        delete appState.members[id];
+      }
+      if (currentUserId === id) {
+        currentUserId = null;
+        showView("view-welcome");
+      }
+      saveState();
+      refreshAllViews();
+      showToast(t("personRemovedToast", { name: displayName }));
+    }
+
+    function renderSettingsUnlocked() {
+      const budgetEl = document.getElementById("budget-input");
+      if (budgetEl) budgetEl.value = appState.budget;
+
+      const tActive = appState.activeIds.includes("tania");
+      const lActive = appState.activeIds.includes("svetlana");
+      const tBtn = document.getElementById("toggle-tania-btn");
+      const lBtn = document.getElementById("toggle-svetlana-btn");
+
+      if (tBtn) {
+        tBtn.textContent = t(tActive ? "removeGuest" : "addGuest", { name: getMemberName("tania") });
+        tBtn.className = tActive
+          ? "btn-pill px-4 py-2.5 rounded-2xl text-sm font-extrabold border-2 border-mint-deep bg-mint text-plum cursor-pointer"
+          : "btn-pill px-4 py-2.5 rounded-2xl text-sm font-extrabold border-2 border-white bg-white text-plum cursor-pointer";
+      }
+      if (lBtn) {
+        lBtn.textContent = t(lActive ? "removeGuest" : "addGuest", { name: getMemberName("svetlana") });
+        lBtn.className = lActive
+          ? "btn-pill px-4 py-2.5 rounded-2xl text-sm font-extrabold border-2 border-mint-deep bg-mint text-plum cursor-pointer"
+          : "btn-pill px-4 py-2.5 rounded-2xl text-sm font-extrabold border-2 border-white bg-white text-plum cursor-pointer";
+      }
+
+      // Rename members list (+ always-visible high-contrast delete button for every member)
+      const renameList = document.getElementById("rename-members-list");
+      // Skip while a name is being typed: a cloud update must not wipe the field.
+      const typingName = document.activeElement && document.activeElement.tagName === "INPUT" && renameList && renameList.contains(document.activeElement);
+      if (renameList && !typingName) {
+        renameList.innerHTML = "";
+        getSortedActiveIds().forEach((id) => {
+          const row = document.createElement("div");
+          row.className = "flex items-center gap-2 w-full min-w-0";
+          row.innerHTML = `
+            <input type="text" value="${escapeHtml(getMemberName(id))}" class="flex-1 min-w-0 rounded-xl border border-plum/15 bg-white px-3 py-2 text-sm font-bold text-plum" />
+            <button type="button" class="save-name-btn btn-pill shrink-0 px-3 py-2 rounded-xl bg-lavender text-plum text-xs font-black cursor-pointer min-h-[38px]">${escapeHtml(t("saveShortBtn"))}</button>
+            <button type="button" class="delete-member-btn btn-pill shrink-0 w-9 h-9 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-black flex items-center justify-center border-2 border-white shadow-sm cursor-pointer" title="${escapeHtml(t("removePersonTitle"))}" aria-label="${escapeHtml(t("removePersonTitle"))}">✕</button>
+          `;
+          const inp = row.querySelector("input");
+          row.querySelector(".save-name-btn").addEventListener("click", () => {
+            const typed = inp.value.trim();
+            const builtIn = ROSTER_LABELS[id];
+            if (builtIn) {
+              // Unchanged or emptied: keep the built-in name, which follows the language.
+              appState.members[id].customName = Object.values(builtIn).includes(typed) ? "" : typed;
+            } else if (typed) {
+              appState.members[id].customName = typed;
+            }
+            saveState();
+            refreshAllViews();
+            showToast(t("savedToast"));
+          });
+          row.querySelector(".delete-member-btn").addEventListener("click", () => removeMember(id));
+          renameList.appendChild(row);
+        });
+      }
+
+      // Exclusions dropdowns & chips
+      const exclA = document.getElementById("excl-a");
+      const exclB = document.getElementById("excl-b");
+      const fixedGiver = document.getElementById("fixed-giver");
+      const fixedReceiver = document.getElementById("fixed-receiver");
+      if (exclA && exclB && fixedGiver && fixedReceiver) {
+        const sortedIds = getSortedActiveIds();
+        const opts = sortedIds.map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(getMemberName(id))}</option>`).join("");
+        // Re-rendering must not undo a choice already made in a dropdown.
+        [exclA, exclB, fixedGiver, fixedReceiver].forEach((sel, i) => {
+          const previous = sel.value;
+          sel.innerHTML = opts;
+          if (sortedIds.includes(previous)) sel.value = previous;
+          else if (i % 2 === 1 && sortedIds.length > 1) sel.value = sortedIds[1];
+        });
+      }
+
+      // Chosen pairs chips
+      const fixedList = document.getElementById("fixed-list");
+      if (fixedList) {
+        fixedList.innerHTML = "";
+        getActiveFixedPairs(appState.activeIds).forEach((pair) => {
+          const chip = document.createElement("span");
+          chip.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-mint text-plum text-xs font-bold";
+          chip.innerHTML = `<span>${escapeHtml(getMemberName(pair.giver))} → ${escapeHtml(getMemberName(pair.receiver))}</span><button type="button" class="ml-1 font-black cursor-pointer" aria-label="×">×</button>`;
+          chip.querySelector("button").addEventListener("click", () => {
+            fixedPairs = fixedPairs.filter((p) => p !== pair);
+            renderSettingsUnlocked();
+          });
+          fixedList.appendChild(chip);
+        });
+      }
+      const exList = document.getElementById("exclusions-list");
+      if (exList) {
+        exList.innerHTML = "";
+        (appState.exclusions || []).forEach((ex, idx) => {
+          const chip = document.createElement("span");
+          chip.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-peach text-plum text-xs font-bold";
+          chip.innerHTML = `<span>${escapeHtml(getMemberName(ex.a))} ✕ ${escapeHtml(getMemberName(ex.b))}</span><button type="button" class="ml-1 font-black cursor-pointer">×</button>`;
+          chip.querySelector("button").addEventListener("click", () => {
+            appState.exclusions.splice(idx, 1);
+            saveState();
+            renderSettingsUnlocked();
+          });
+          exList.appendChild(chip);
+        });
+      }
+
+      renderDrawPanel();
+
+      // Nudge alerts inbox
+      const inbox = document.getElementById("nudge-inbox-list");
+      if (inbox) {
+        if (!appState.nudges.length) {
+          inbox.innerHTML = `<p class="italic text-plum-soft">${escapeHtml(t("noNudgesText"))}</p>`;
+        } else {
+          inbox.innerHTML = appState.nudges.map((n) => `
+            <div class="bg-white/85 rounded-xl px-3 py-2 border border-white flex items-center justify-between gap-2">
+              <span>🔔 <strong>${escapeHtml(getMemberName(n.targetId))}</strong> ← ${escapeHtml(getMemberName(n.byId))}</span>
+              <span class="text-[10px] text-plum-soft">${escapeHtml(n.at)}</span>
+            </div>
+          `).join("");
+        }
+      }
+      updateSettingsBadge();
+    }
+
+    function handleAddCustomPerson(e) {
+      e.preventDefault();
+      const input = document.getElementById("add-person-input");
+      const name = String(input.value || "").trim();
+      if (!name) return;
+
+      const slug = "custom_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+      appState.members[slug] = {
+        id: slug,
+        customName: name,
+        likes: "",
+        dislikes: "",
+        allergies: "",
+        completed: false,
+        skipped: false,
+        nudged: false,
+        isCustom: true
+      };
+      appState.activeIds.push(slug);
+      input.value = "";
+      saveState();
+      refreshAllViews();
+      showToast(t("personAddedToast", { name }));
+    }
+
+    function handleResetDrawConfirmed() {
+      if (appState.drawLocked) { showToast(t("drawLockedErr"), "error"); return; }
+      appState.encryptedDraws = [];
+      appState.isDemoDraw = false;
+      lastRevealedId = null;
+      drawView = null;
+      const modal = document.getElementById("reset-confirm-modal");
+      if (modal) modal.classList.add("hidden");
+      saveState();
+      refreshAllViews();
+      showToast(t("drawResetToast"));
+    }
+
+    function handleAddFixedPair() {
+      const giver = document.getElementById("fixed-giver").value;
+      const receiver = document.getElementById("fixed-receiver").value;
+      if (!giver || !receiver || giver === receiver) return;
+      const active = getActiveFixedPairs(appState.activeIds);
+      if (active.some((p) => p.giver === giver && p.receiver === receiver)) return;
+      if (isExcludedPair(giver, receiver, appState.exclusions)) { showToast(t("fixedExcludedErr"), "error"); return; }
+      if (active.some((p) => p.giver === giver)) { showToast(t("fixedGiverTakenErr", { name: getMemberName(giver) }), "error"); return; }
+      if (active.some((p) => p.receiver === receiver)) { showToast(t("fixedReceiverTakenErr", { name: getMemberName(receiver) }), "error"); return; }
+      // Drop stale pairs of people who left the roster, so they cannot clash later.
+      fixedPairs = active.concat({ giver, receiver });
+      renderSettingsUnlocked();
+    }
+
+    async function handleGenerateDraw() {
+      if (appState.drawLocked) { showToast(t("drawLockedErr"), "error"); return; }
+      const ids = [...appState.activeIds];
+      if (ids.length < 2) { showToast(t("drawNeedTwoErr"), "error"); return; }
+      const pairs = generateDraw(ids, appState.exclusions || [], getActiveFixedPairs(ids));
+      if (!pairs) { showToast(t("drawImpossibleErr"), "error"); return; }
+      if (appState.encryptedDraws.length > 0 && !window.confirm(t("confirmRedraw"))) return;
+      const used = new Set();
+      const encrypted = [];
+      const tableRows = [];
+
+      for (const p of pairs) {
+        const code = genCode(used);
+        encrypted.push(await encryptPayload(code, { giver: p.giver, receiver: p.receiver }));
+        tableRows.push({ giver: p.giver, code });
+      }
+
+      appState.encryptedDraws = encrypted;
+      appState.isDemoDraw = false;
+      saveState();
+
+      setDrawView(pairs.map((p, i) => ({ giver: p.giver, receiver: p.receiver, code: tableRows[i].code })));
+      renderDrawPanel();
+      showToast(t("drawDoneToast"));
+    }
+
+    /* ------------------ ORGANIZER VIEW OF THE DRAW: SEE & EDIT MATCHES ------------------ */
+    function drawSignature() {
+      return appState.encryptedDraws.map((p) => p.ct).join("|");
+    }
+
+    function setDrawView(rows, show = false) {
+      const draft = {};
+      rows.forEach((r) => { draft[r.giver] = r.receiver; });
+      drawView = { signature: drawSignature(), rows, draft, show };
+    }
+
+    // One-character codes: the whole draw can be opened by trying all 36 on every pair.
+    async function decryptWholeDraw() {
+      const rows = [];
+      for (const payload of appState.encryptedDraws) {
+        const tries = await Promise.all(CODE_ALPHABET.split("").map((code) =>
+          decryptPayload(code, payload).then((data) => ({ code, data }), () => null)));
+        const hit = tries.find((x) => x && x.data && x.data.giver && x.data.receiver);
+        if (hit) rows.push({ giver: hit.data.giver, receiver: hit.data.receiver, code: hit.code });
+      }
+      return rows;
+    }
+
+    async function handleLoadDraw() {
+      const btn = document.getElementById("load-draw-btn");
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = t("loadingDraw");
+      try {
+        const signature = drawSignature();
+        const rows = await decryptWholeDraw();
+        if (!rows.length || signature !== drawSignature()) { showToast(t("loadDrawFailed"), "error"); return; }
+        setDrawView(rows);
+      } catch (_) {
+        showToast(t("loadDrawFailed"), "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t("loadDrawBtn");
+        renderDrawPanel();
+      }
+    }
+
+    function renderDrawPanel() {
+      const out = document.getElementById("draw-codes-output");
+      const table = document.getElementById("draw-codes-table");
+      const loadBtn = document.getElementById("load-draw-btn");
+      if (!out || !table || !loadBtn) return;
+      // The draw was replaced (here or on another device): what we decrypted is outdated.
+      if (drawView && drawView.signature !== drawSignature()) drawView = null;
+
+      // Lock: greys out everything that could change the saved draw.
+      const hasDraw = appState.encryptedDraws.length > 0;
+      const locked = hasDraw && Boolean(appState.drawLocked);
+      const lockBtn = document.getElementById("lock-draw-btn");
+      lockBtn.classList.toggle("hidden", !hasDraw);
+      lockBtn.textContent = t(locked ? "unlockDrawBtn" : "lockDrawBtn");
+      document.getElementById("lock-draw-hint").classList.toggle("hidden", !locked);
+      ["generate-draw-btn", "reset-draw-btn", "save-matches-btn"].forEach((id) => {
+        const b = document.getElementById(id);
+        b.disabled = locked;
+        b.classList.toggle("opacity-40", locked);
+        b.classList.toggle("cursor-not-allowed", locked);
+      });
+
+      loadBtn.classList.toggle("hidden", !hasDraw || Boolean(drawView));
+      out.classList.toggle("hidden", !drawView);
+      if (!drawView) return;
+
+      const { rows, draft, show } = drawView;
+      const receivers = rows.map((r) => r.receiver);
+      const dirty = rows.some((r) => draft[r.giver] !== r.receiver);
+      table.innerHTML = "";
+      rows.forEach((r) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-2 border-b border-plum/5 pb-1.5 last:border-0";
+        const invalid = draft[r.giver] === r.giver || isExcludedPair(r.giver, draft[r.giver], appState.exclusions);
+        const changed = draft[r.giver] !== r.receiver;
+        row.innerHTML = `
+          <span class="flex-1 min-w-0 truncate">${escapeHtml(getMemberName(r.giver))}</span>
+          ${show ? `<span class="text-plum-soft">→</span>
+          <select class="flex-1 min-w-0 rounded-xl border ${invalid ? "border-rose-500 text-rose-600" : changed ? "border-mint-deep text-plum" : "border-plum/15 text-plum"} bg-white px-2 py-1 text-xs font-bold">
+            ${receivers.map((id) => `<option value="${escapeHtml(id)}"${id === draft[r.giver] ? " selected" : ""}>${escapeHtml(getMemberName(id))}</option>`).join("")}
+          </select>` : ""}
+          <span class="shrink-0 px-2.5 py-0.5 rounded-lg bg-lavender font-display font-bold text-plum">${escapeHtml(r.code)}</span>
+        `;
+        const select = row.querySelector("select");
+        if (select) {
+          select.disabled = Boolean(appState.drawLocked);
+          select.addEventListener("change", () => {
+            // Swap, so that everybody still receives exactly one gift.
+            const previous = draft[r.giver];
+            const otherGiver = rows.map((x) => x.giver).find((g) => draft[g] === select.value);
+            draft[r.giver] = select.value;
+            if (otherGiver) draft[otherGiver] = previous;
+            renderDrawPanel();
+          });
+        }
+        table.appendChild(row);
+      });
+      table.dataset.plainText = rows.map((r) => `${getMemberName(r.giver)}: ${r.code}`).join("\n");
+
+      document.getElementById("toggle-matches-btn").textContent = t(show ? "hideMatchesBtn" : "showMatchesBtn");
+      document.getElementById("save-matches-btn").classList.toggle("hidden", !(show && dirty));
+      document.getElementById("cancel-matches-btn").classList.toggle("hidden", !(show && dirty));
+      document.getElementById("matches-hint").classList.toggle("hidden", !show);
+    }
+
+    async function handleSaveMatches() {
+      if (!drawView) return;
+      if (appState.drawLocked) { showToast(t("drawLockedErr"), "error"); return; }
+      const { rows, draft } = drawView;
+      for (const r of rows) {
+        if (draft[r.giver] === r.giver) { showToast(t("matchSelfErr", { name: getMemberName(r.giver) }), "error"); return; }
+        if (isExcludedPair(r.giver, draft[r.giver], appState.exclusions)) {
+          showToast(t("matchExcludedErr", { a: getMemberName(r.giver), b: getMemberName(draft[r.giver]) }), "error");
+          return;
+        }
+      }
+      if (new Set(rows.map((r) => draft[r.giver])).size !== rows.length) return;
+      const btn = document.getElementById("save-matches-btn");
+      if (btn.disabled) return;
+      btn.disabled = true;
+      try {
+        // Same codes, new contents: nobody needs a new code.
+        const newRows = rows.map((r) => ({ giver: r.giver, receiver: draft[r.giver], code: r.code }));
+        const encrypted = [];
+        for (const r of newRows) encrypted.push(await encryptPayload(r.code, { giver: r.giver, receiver: r.receiver }));
+        appState.encryptedDraws = encrypted;
+        appState.isDemoDraw = false;
+        setDrawView(newRows, true);
+        saveState();
+        showToast(t("matchesSavedToast"));
+      } finally {
+        btn.disabled = false;
+        renderDrawPanel();
+      }
+    }
+
+    function handleToggleDrawLock() {
+      if (!appState.encryptedDraws.length) return;
+      if (appState.drawLocked && !window.confirm(t("confirmUnlock"))) return;
+      appState.drawLocked = !appState.drawLocked;
+      saveState();
+      renderDrawPanel();
+      if (appState.drawLocked) showToast(t("drawLockedToast"));
+    }
+
+    async function handleImportBackup(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      let parsed = null;
+      try { parsed = JSON.parse(await file.text()); } catch (_) {}
+      if (!parsed || typeof parsed.members !== "object" || !Array.isArray(parsed.activeIds)) {
+        showToast(t("importBadErr"), "error");
+        return;
+      }
+      if (!window.confirm(t("confirmImport"))) return;
+      appState = normalizeState(parsed);
+      drawView = null;
+      saveState();
+      refreshAllViews();
+      showToast(t("importDoneToast"));
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "secret-santa-2026-backup.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    /* ------------------ SYNCHRONOUS INITIALIZATION FIRST ------------------ */
+    document.addEventListener("DOMContentLoaded", () => {
+      // 1. Load local state synchronously
+      appState = loadState();
+      initSnow();
+
+      // 2. Restore zoom, theme & language synchronously
+      try {
+        const savedZoom = localStorage.getItem(ZOOM_KEY);
+        applyZoom(savedZoom ? Number(savedZoom) : 100);
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        const systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        applyTheme(savedTheme || (systemDark ? "dark" : "light"), false);
+        const savedLang = localStorage.getItem(LANG_KEY);
+        currentLang = savedLang && I18N[savedLang] ? savedLang : "ru";
+      } catch (_) {}
+
+      // 3. Render ALL UI & family names synchronously
+      applyLanguage(currentLang);
+      updateSettingsBadge();
+
+      // 4. Bind ALL button listeners synchronously
+      document.getElementById("brand-home-btn").addEventListener("click", () => {
+        currentUserId = null;
+        showView("view-welcome");
+      });
+      document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => applyLanguage(btn.dataset.langBtn));
+      });
+      document.getElementById("music-toggle-btn").addEventListener("click", toggleMusic);
+      document.getElementById("music-next-btn").addEventListener("click", nextSong);
+      document.getElementById("theme-toggle-btn").addEventListener("click", toggleTheme);
+      document.getElementById("open-settings-btn").addEventListener("click", openSettingsModal);
+
+      document.getElementById("zoom-dec-btn").addEventListener("click", () => applyZoom(currentZoom - 10));
+      document.getElementById("zoom-inc-btn").addEventListener("click", () => applyZoom(currentZoom + 10));
+      document.querySelectorAll(".zoom-preset").forEach((btn) => {
+        btn.addEventListener("click", () => applyZoom(Number(btn.dataset.zoom)));
+      });
+
+      document.getElementById("onboarding-cancel-btn").addEventListener("click", () => {
+        // Editing existing wishes returns to the hub; a first visit returns to the name list.
+        const m = currentUserId && appState.members[currentUserId];
+        showView(m && (m.completed || m.skipped) ? "view-main" : "view-welcome");
+      });
+      document.getElementById("step1-next-btn").addEventListener("click", () => setOnboardingStep(2));
+      document.getElementById("step1-skip-btn").addEventListener("click", skipCurrentOnboarding);
+      document.getElementById("step2-back-btn").addEventListener("click", () => setOnboardingStep(1));
+      document.getElementById("step2-save-btn").addEventListener("click", saveCurrentPreferences);
+      document.getElementById("step2-skip-btn").addEventListener("click", skipCurrentOnboarding);
+
+      document.getElementById("main-nudge-edit-btn").addEventListener("click", () => openOnboarding(1));
+      document.getElementById("main-who-btn").addEventListener("click", () => {
+        document.getElementById("reveal-result").classList.add("hidden");
+        document.getElementById("lookup-error").classList.add("hidden");
+        document.getElementById("code-input").value = "";
+        showView("view-lookup");
+        document.getElementById("code-input").focus({ preventScroll: true });
+      });
+      document.getElementById("main-board-btn").addEventListener("click", () => {
+        renderBoard();
+        showView("view-board");
+      });
+      document.getElementById("main-edit-btn").addEventListener("click", () => openOnboarding(1));
+      document.getElementById("main-switch-btn").addEventListener("click", () => {
+        currentUserId = null;
+        showView("view-welcome");
+      });
+
+      document.getElementById("lookup-back-btn").addEventListener("click", () => showView("view-main"));
+      document.getElementById("reveal-btn").addEventListener("click", handleCodeReveal);
+      document.getElementById("code-input").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") handleCodeReveal();
+      });
+      document.getElementById("jump-to-recipient-btn").addEventListener("click", () => {
+        renderBoard(lastRevealedId);
+        showView("view-board");
+      });
+
+      document.getElementById("board-back-btn").addEventListener("click", () => showView("view-main"));
+
+      document.getElementById("close-settings-btn").addEventListener("click", () => {
+        document.getElementById("settings-modal").classList.add("hidden");
+      });
+      ["settings-modal", "reset-confirm-modal"].forEach((modalId) => {
+        const modal = document.getElementById(modalId);
+        modal.addEventListener("mousedown", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        const confirmModal = document.getElementById("reset-confirm-modal");
+        if (!confirmModal.classList.contains("hidden")) confirmModal.classList.add("hidden");
+        else document.getElementById("settings-modal").classList.add("hidden");
+      });
+      document.getElementById("pin-submit-btn").addEventListener("click", () => {
+        if (document.getElementById("pin-input").value.trim() === ORGANIZER_PIN) {
+          settingsUnlocked = true;
+          document.getElementById("pin-error").classList.add("hidden");
+          document.getElementById("settings-pin-view").classList.add("hidden");
+          document.getElementById("settings-unlocked-view").classList.remove("hidden");
+          renderSettingsUnlocked();
+        } else {
+          document.getElementById("pin-error").classList.remove("hidden");
         }
       });
-    } catch (_) {
-      document.getElementById("syncStatus").textContent = "Локально";
-    }
+      document.getElementById("pin-input").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") document.getElementById("pin-submit-btn").click();
+      });
+      document.getElementById("save-budget-btn").addEventListener("click", () => {
+        const val = parseInt(document.getElementById("budget-input").value, 10);
+        if (val > 0) {
+          appState.budget = val;
+          saveState();
+          refreshAllViews();
+          showToast(t("savedToast"));
+        }
+      });
+      document.getElementById("toggle-tania-btn").addEventListener("click", () => toggleGuest("tania"));
+      document.getElementById("toggle-svetlana-btn").addEventListener("click", () => toggleGuest("svetlana"));
+      document.getElementById("add-person-form").addEventListener("submit", handleAddCustomPerson);
+      document.getElementById("add-excl-btn").addEventListener("click", () => {
+        const a = document.getElementById("excl-a").value;
+        const b = document.getElementById("excl-b").value;
+        if (!a || !b || a === b) return;
+        appState.exclusions = appState.exclusions || [];
+        if (isExcludedPair(a, b, getActiveFixedPairs(appState.activeIds).map((p) => ({ a: p.giver, b: p.receiver })))) {
+          showToast(t("exclFixedErr"), "error");
+          return;
+        }
+        if (!isExcludedPair(a, b, appState.exclusions)) {
+          appState.exclusions.push({ a, b });
+          saveState();
+          renderSettingsUnlocked();
+        }
+      });
+      document.getElementById("clear-nudges-btn").addEventListener("click", () => {
+        appState.nudges = [];
+        saveState();
+        renderSettingsUnlocked();
+      });
+      document.getElementById("add-fixed-btn").addEventListener("click", handleAddFixedPair);
+      document.getElementById("generate-draw-btn").addEventListener("click", handleGenerateDraw);
+      document.getElementById("load-draw-btn").addEventListener("click", handleLoadDraw);
+      document.getElementById("lock-draw-btn").addEventListener("click", handleToggleDrawLock);
+      document.getElementById("import-json-btn").addEventListener("click", () => document.getElementById("import-json-input").click());
+      document.getElementById("import-json-input").addEventListener("change", handleImportBackup);
+      document.getElementById("toggle-matches-btn").addEventListener("click", () => {
+        if (!drawView) return;
+        drawView.show = !drawView.show;
+        renderDrawPanel();
+      });
+      document.getElementById("save-matches-btn").addEventListener("click", handleSaveMatches);
+      document.getElementById("cancel-matches-btn").addEventListener("click", () => {
+        if (!drawView) return;
+        drawView.rows.forEach((r) => { drawView.draft[r.giver] = r.receiver; });
+        renderDrawPanel();
+      });
+      document.getElementById("reset-draw-btn").addEventListener("click", () => {
+        document.getElementById("reset-confirm-modal").classList.remove("hidden");
+      });
+      document.getElementById("reset-cancel-btn").addEventListener("click", () => {
+        document.getElementById("reset-confirm-modal").classList.add("hidden");
+      });
+      document.getElementById("reset-confirm-btn").addEventListener("click", handleResetDrawConfirmed);
+      document.getElementById("copy-codes-btn").addEventListener("click", () => {
+        const txt = document.getElementById("draw-codes-table").dataset.plainText || "";
+        if (txt) copyText(txt, t("copiedToast"));
+      });
+      document.getElementById("export-json-btn").addEventListener("click", exportBackupJson);
 
-    render();
+      // 5. Non-blocking Firebase cloud sync; local data is shown first, the cloud copy replaces it on arrival
+      initFirebaseAsync();
+    });
   </script>
 </body>
 </html>
